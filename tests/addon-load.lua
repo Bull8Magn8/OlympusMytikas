@@ -34,7 +34,7 @@ for _, file in ipairs(files) do
     if not file:match("^libs/") then
         local code = readAll(dir .. file)
         assert(not code:find("OlympusMytikasV2", 1, true), file .. " still names OlympusMytikasV2")
-        for path in code:gmatch("Interface\\\\AddOns\\\\([%w_\\]+)") do
+        for path in code:gmatch("Interface\\\\AddOns\\\\([%w_%-%.\\]+)") do
             local rel = path:gsub("\\\\", "/")
             assert(rel:sub(1, #ADDON + 1) == ADDON .. "/", file .. " points outside the addon: " .. path)
             rel = rel:sub(#ADDON + 2)
