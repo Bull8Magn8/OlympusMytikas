@@ -19,7 +19,11 @@ TAG = re.compile(rf"v{COMPONENT}\.{COMPONENT}\.{COMPONENT}")
 MAX_ZIP_BYTES = 8_000_000
 MAX_EXPANDED_BYTES = 16_000_000
 ORIGINAL_DIGEST = "05466fd4f0c90eb54ee732fa8018df7a1928df9ad07b49709806fe8d0032ffd5"
-REQUIRED_SCRIPTS = {"Bootstrap.lua", "OlympusMytikas.lua", "OlympusRecruit.lua", "KillOnSight.lua"}
+# A TOC must load one complete layout: 1.x (v1.0.0-v1.1.4) or 2.0 and later.
+REQUIRED_LAYOUTS = (
+    {"Bootstrap.lua", "OlympusMytikas.lua", "OlympusRecruit.lua", "KillOnSight.lua"},
+    {"Whitepaper.lua", "Shell.lua", "Recruit.lua", "KoS.lua"},
+)
 
 
 def archive_files(data):
@@ -75,7 +79,8 @@ def check_manifest(files, version):
     if versions != [version]:
         raise ValueError(f"Expected a single TOC version matching {version}")
     scripts = {line.replace("\\", "/") for line in lines if line and not line.startswith("#")}
-    if missing := REQUIRED_SCRIPTS - scripts:
+    if not any(layout <= scripts for layout in REQUIRED_LAYOUTS):
+        missing = min((layout - scripts for layout in REQUIRED_LAYOUTS), key=len)
         raise ValueError(f"Required scripts absent from TOC: {', '.join(sorted(missing))}")
     for script in sorted(scripts):
         if f"{ADDON}/{script}" not in files:
