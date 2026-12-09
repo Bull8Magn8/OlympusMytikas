@@ -1,3 +1,30 @@
+Olympus Mytikas 2.0.0 for WoW Forever 1.60.1
+
+New: the Whitepaper design. One window, three tabs: Start here → Recruit → Kill on Sight, plus the KoS ON/OFF pill. Start here explains every button in one line and shows the board's live numbers: killers, live bounties, permanent names.
+
+New: the minimap button. The guild emblem with a gold rim. Drag it anywhere — even out past the minimap — and it remembers. Left click opens, right click posts a random ad.
+
+New: account-wide permanent list. Every character sees all standing kill orders, and at login missing names are pulled into the synced board. Deletes stay final; GM/Valar only.
+
+Recruit. Unchanged rules: one click posts to /1 General + /2 Trade, 62 ads, own ads saved, the raid ad with its ON/OFF, the echo check, nothing posts by itself.
+
+Kill on Sight. Unchanged rules, new page: right-click a name = a live 1g bounty. Ledger, Hunter Board and Permanent KoS tabs with page buttons. Put up 1g / Announce / Mark paid / Start refund / Post owed / Sync / Delete along the bottom. Level + layer on new kills (one hour). Ask layer invite whispers the victim. Pins fade after 30 minutes.
+
+Black and white. The new mountains-and-temple artwork on the minimap, pins, nameplate badges and the paper watermark with its drop shadow. Selawik (a free Segoe UI look-alike), bigger small text.
+
+Fixes. The KoS page could never load (its file was missing from the load list) — the whole engine runs now. Pages can't overlap or go blank, and a broken page prints its own error on screen. Rows never touch the border, the Ledger crash is fixed, no white-on-white text, permanent rows scattered across scopes are adopted at login, and a delete can't be undone by sync.
+
+Sync. Identical to 1.2.0 — both versions share one board. The newer-version notice (in chat now), quiet chat (/mytikas hidden), /mytikas + /omg all kept.
+
+Install.
+1. Extract the zip into your AddOns folder — it replaces the old Olympus Mytikas.
+2. Restart the game fully (not /reload) so the new art and fonts load.
+3. Open it with /mytikas, the minimap button or your keybinds.
+
+Open INSTRUCTIONS.txt in the OlympusMytikas folder for every command.
+
+---
+
 Olympus Mytikas 1.1.4 for WoW Forever 1.60.1
 
 The guild logo now appears in the AddOns list. After installing the update, fully exit and restart WoW to load the new icon. A /reload is insufficient.

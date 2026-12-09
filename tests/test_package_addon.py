@@ -117,6 +117,23 @@ class PackageTest(unittest.TestCase):
         self.package(error="Missing TOC file")
         self.assertFalse(self.out.exists())
 
+    def test_accepts_2_0_layout_and_refuses_a_mixed_one(self):
+        new = ["libs/Map.lua", "Whitepaper.lua", "Shell.lua", "Recruit.lua", "KoS.lua"]
+        for name in new:
+            (self.addon / name).write_text("-- " + name)
+        self.toc.write_bytes(("## Version: 2.3.4\r\n" + "\r\n".join(new).replace("/", "\\")).encode())
+        self.git("add", ".")
+        self.git("commit", "-qm", "2.0 layout")
+        self.git("tag", "-f", TAG)
+        self.package()
+        self.package("validate")
+        self.toc.write_bytes(("## Version: 2.3.4\r\n" + "\r\n".join(new[:-1] + ["KillOnSight.lua"]).replace("/", "\\")).encode())
+        self.git("commit", "-qam", "Mixed layout")
+        self.git("tag", "-f", TAG)
+        self.out.unlink()
+        self.package(error="Required scripts absent from TOC: KoS.lua")
+        self.assertFalse(self.out.exists())
+
     def test_rejects_changed_contents_and_unsafe_entries(self):
         self.package()
         with zipfile.ZipFile(self.out) as archive:
