@@ -44,14 +44,23 @@ KILL ON SIGHT (the board)
 - Ask layer invite whispers the person who set the bounty, so you can
   hop to the killer's layer.
 
+RANK DRAGONS
+------------
+Guildmates wear their rank's dragon round the portrait, on nameplates and
+before their name in chat: gold Eru Iluvatar, silver Valar, bronze Maiar,
+red Eonwe. Chode (the entry rank) wears none. Only our own guild is
+touched. /mytikas dragons on|off turns them off and on.
+
 COMMANDS
 --------
 /mytikas       open the window (also /omg)
 /mytikas hidden  the quiet Olympus chat lines, replayed
 /kos           the board (adds, funds, paidup, sync, and more)
 /om            recruitment (/om post posts the shown ad)
+/om invite <name>  the /ginvite box, ready to copy
 /kos owed      who owes what
 /kos chat      the quiet kill notices, replayed
+/mytikas dragons on|off  rank dragons on/off
 
 NOTES
 -----
@@ -61,5 +70,7 @@ NOTES
   a random ad, drag moves it anywhere (even past the minimap) and it
   remembers its spot.
 - Map pins retire after 30 minutes.
+- Right-click a player (or /om invite <name>): "Invite to <guild>" shows
+  the /ginvite command ready to copy. This client takes no addon invite.
 
-- Olympus Mytikas 2.0.0
+- Olympus Mytikas 2.0.1
