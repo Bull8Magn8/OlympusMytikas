@@ -29,8 +29,8 @@ OM.PAPER_ART = "Interface\\AddOns\\OlympusMytikas\\Media\\paper-topo"
 OM.LOGO_ART  = "Interface\\AddOns\\OlympusMytikas\\Media\\olympus-logo"
 OM.PILL_ON   = "Interface\\AddOns\\OlympusMytikas\\Media\\pill-on"
 OM.PILL_OFF  = "Interface\\AddOns\\OlympusMytikas\\Media\\pill-off"
-OM.BODY_FONT = "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawik"
-OM.BOLD_FONT = "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawikb"
+OM.BODY_FONT = "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawik.ttf"
+OM.BOLD_FONT = "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawikb.ttf"
 
 -- ---------------------------------------------------------------- fonts
 -- A font file this client refuses must never kill the window build. Probe
@@ -48,14 +48,20 @@ do
 	end
 	local function fontWorks(path)
 		if not probe or not probe.SetFont then return false end
-		local ok, loaded = pcall(function()
+		local ok, loaded, width = pcall(function()
 			probe:SetFont(path, 12)
-			return probe:GetFont()
+			probe:SetText("Ag")
+			local w = probe.GetStringWidth and probe:GetStringWidth() or nil
+			return probe:GetFont(), w
 		end)
 		if not ok or type(loaded) ~= "string" or loaded == "" then return false end
-		local want = path:match("([%w_]+)%.ttf$") or path:match("([%w_]+)$")
+		local lowPath = path:lower()
+		local want = lowPath:match("([%w_]+)%.ttf$") or lowPath:match("([%w_]+)$")
 		if not want then return false end
-		return normPath(loaded):find(want:lower(), 1, true) ~= nil
+		if normPath(loaded):find(want, 1, true) == nil then return false end
+		-- a face that measured nothing did not really load
+		if type(width) == "number" and width <= 0 then return false end
+		return true
 	end
 	local function pick(candidates)
 		for i = 1, #candidates do
@@ -111,7 +117,11 @@ function OM.Label(parent, size, text, r, g, b, justify, layer, bold)
 	if size and size <= 10 then size = size + 2
 	elseif size and size <= 12 then size = size + 1 end
 	-- plain rendering: MONOCHROME aliasing read as bitmap at these sizes
-	fs:SetFont(bold and OM.BOLD_FONT or OM.BODY_FONT, size or 12)
+	local fontPath = bold and OM.BOLD_FONT or OM.BODY_FONT
+	if not pcall(fs.SetFont, fs, fontPath, size or 12) then
+		-- a face this client refuses must never kill the page build
+		pcall(fs.SetFont, fs, bold and "Fonts\\2002B.TTF" or "Fonts\\FRIZQT__.TTF", size or 12)
+	end
 	if type(fs.SetLineSpacing) == "function" then pcall(fs.SetLineSpacing, fs, 2) end
 	fs:SetJustifyH(justify or "LEFT")
 	if text then fs:SetText(text) end
