@@ -94,11 +94,6 @@ local function BuildShell()
 		return nil
 	end
 	if not shell then return shell end
-	-- one-time diagnostic: which font face actually loaded on this client
-	if not shell.fontSaid then
-		shell.fontSaid = true
-		OM.Say("font: " .. tostring(OM.fontUsed or "unknown"))
-	end
 	return shell
 end
 
