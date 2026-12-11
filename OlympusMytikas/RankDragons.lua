@@ -697,52 +697,46 @@ local function ChatFilter(event, name, text, sender)
 	return art .. clean
 end
 
--- The same mark through a message event filter. The game runs those before
--- it builds the displayed name, and ElvUI's replacement chat handler runs
--- them too - but never the sender-name filters above, which is why chat
--- dragons vanished under ElvUI. Here the mark goes into arg2 (the sender);
--- under the game's own handler the sender filter above then sees it, strips
--- it and puts the same one back, so there is still only ever one dragon.
-local function ChatPassThrough(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15, arg16, arg17)
-	return false, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15, arg16, arg17
-end
-
-local function ChatMessageFilter(frame, event, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15, arg16, arg17)
-	if not CHAT_EVENTS[event] or not RD.Enabled() or type(arg2) ~= "string" or arg2 == "" or Secret(arg2) then
-		return ChatPassThrough(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15, arg16, arg17)
+-- ElvUI's chat handler never runs sender-name filters (it builds the line
+-- itself), and it puts the sender into the player hyperlink's target - so
+-- the mark must never go into the sender there, or the link garbles. Instead
+-- its link builder is wrapped: the dragon joins the DISPLAY text only, and
+-- the link target stays the plain name.
+local elvuiChatHooked = false
+local function InstallElvUIChat()
+	if elvuiChatHooked then return true end
+	local E = rawget(_G, "ElvUI")
+	if type(E) ~= "table" or type(E[1]) ~= "table" then return false end
+	local getModule = E[1].GetModule
+	if type(getModule) ~= "function" then return false end
+	local ok, chat = pcall(getModule, E[1], "Chat")
+	if not ok or type(chat) ~= "table" or type(chat.GetPlayerLink) ~= "function" then return false end
+	local orig = chat.GetPlayerLink
+	chat.GetPlayerLink = function(self, characterName, displayText, ...)
+		if RD.Enabled() and type(characterName) == "string" and type(displayText) == "string" then
+			local okTier, tier = pcall(RD.ChatTier, characterName)
+			local art = okTier and tier and RD.ChatArt(tier) or nil
+			if art and displayText:sub(1, #art) ~= art then
+				displayText = art .. displayText
+			end
+		end
+		return orig(self, characterName, displayText, ...)
 	end
-	local ok, tier = pcall(RD.ChatTier, arg2)
-	local art = ok and tier and RD.ChatArt(tier) or nil
-	if not art then
-		return ChatPassThrough(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15, arg16, arg17)
-	end
-	if arg2:sub(1, #art) == art then
-		return ChatPassThrough(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15, arg16, arg17)
-	end
-	local clean = arg2:gsub("^|A:[^|]*|a", ""):gsub("^|T[^|]*|t", "")
-	return false, arg1, art .. clean, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15, arg16, arg17
+	elvuiChatHooked = true
+	return true
 end
 
 local chatHooked = false
-local chatMsgHooked = false
 local function InstallChat()
-	if chatHooked and chatMsgHooked then return true end
+	if chatHooked and elvuiChatHooked then return true end
 	local CFU = rawget(_G, "ChatFrameUtil")
-	if type(CFU) ~= "table" then return chatHooked or chatMsgHooked end
-	if not chatHooked and type(CFU.AddSenderNameFilter) == "function" then
+	if type(CFU) == "table" and not chatHooked and type(CFU.AddSenderNameFilter) == "function" then
 		chatHooked = pcall(CFU.AddSenderNameFilter, ChatFilter) == true
 	end
-	if not chatMsgHooked and type(CFU.AddMessageEventFilter) == "function" then
-		local any = false
-		for event in pairs(CHAT_EVENTS) do
-			if pcall(CFU.AddMessageEventFilter, event, ChatMessageFilter) then any = true end
-		end
-		chatMsgHooked = any
-	end
-	return chatHooked or chatMsgHooked
+	pcall(InstallElvUIChat)
+	return chatHooked or elvuiChatHooked
 end
 RD.ChatFilter = ChatFilter
-RD.ChatMessageFilter = ChatMessageFilter
 RD.InstallChat = InstallChat
 
 -- ---------------------------------------------------------------- events
@@ -785,7 +779,7 @@ function RD.Report()
 	-- hold our guild yet
 	local CFU = rawget(_G, "ChatFrameUtil")
 	local api = type(CFU) == "table" and (type(CFU.AddSenderNameFilter) == "function" or type(CFU.AddMessageEventFilter) == "function")
-	local chat = api and ((chatHooked or chatMsgHooked) and "hooked" or "not hooked yet") or "no name filter on this client"
+	local chat = api and ((chatHooked or elvuiChatHooked) and "hooked" or "not hooked yet") or "no name filter on this client"
 	OM.Say("  chat marks " .. chat .. " - guild roster knows " .. RD.RosterCount() .. " member(s)")
 	OM.Say("  /mytikas dragons on|off")
 end
