@@ -85,7 +85,6 @@ local NP_SIZE = 16
 
 local rigs = {}
 local partyRigs = {}
-local RefreshElvUI -- defined with the ElvUI portrait rigs below
 local marks = {}
 local rankCache = {}
 local cacheStamp = 0
@@ -267,12 +266,6 @@ local function Show(rig, key)
 end
 
 local function Refresh(unit)
-	if RefreshElvUI and RefreshElvUI(unit) then
-		-- ElvUI owns this unit's portrait: its dragon shows there, and any
-		-- rig on the hidden Blizzard frame stays hidden
-		if rigs[unit] then Show(rigs[unit], nil) end
-		return
-	end
 	local rig = rigs[unit]
 	if not rig then return end
 	if not RD.Enabled() then return Show(rig, nil) end
@@ -364,132 +357,6 @@ local function MapParty()
 	for _, rig in pairs(partyRigs) do
 		if not mapped[rig] then Show(rig, nil) end
 	end
-end
-
--- ---------------------------------------------------------------- ElvUI frames
--- ElvUI hides the Blizzard frames and builds its own (ElvUF_Player and so on)
--- with square portraits, so there the dragons go round the ElvUI portrait
--- instead: the file dragon centred on it and sized from it. The coil's hole
--- sits at (112, 94) of the 256 canvas with a radius of about 58 file pixels,
--- so a square portrait of width w takes a texture of w * 256 / 116.
-local elvuiRigs = {}
-
-local function ElvUIModule()
-	local E = rawget(_G, "ElvUI")
-	if type(E) ~= "table" or type(E[1]) ~= "table" then return nil end
-	local getModule = E[1].GetModule
-	if type(getModule) ~= "function" then return nil end
-	local ok, uf = pcall(getModule, E[1], "UnitFrames")
-	if not ok or type(uf) ~= "table" then return nil end
-	local priv = E[1].private
-	if type(priv) == "table" and type(priv.unitframe) == "table" and priv.unitframe.enable == false then return nil end
-	return uf
-end
-
-local function ElvUIFrame(unit)
-	local uf = ElvUIModule()
-	if uf and type(uf[unit]) == "table" then return uf[unit] end
-	local nm = ({ player = "Player", target = "Target", focus = "Focus" })[unit]
-	if not nm then
-		local i = tonumber(unit:match("^party(%d+)$"))
-		if i then nm = "Party" .. i end
-	end
-	if nm then
-		local f = rawget(_G, "ElvUF_" .. nm)
-		if type(f) == "table" then return f end
-	end
-	return nil
-end
-
-local function ElvUIPortrait(frame)
-	if type(frame.Portrait) == "table" then return frame.Portrait end
-	if type(frame.Portrait2D) == "table" then return frame.Portrait2D end
-	return nil
-end
-
-local function NewElvUIRig(frame, portrait)
-	-- on ElvUI's raised-element parent when it has one (that is where ElvUI
-	-- puts the health bar, so a plain child of the frame hides behind it),
-	-- OVERLAY layer either way
-	local owner = type(frame.RaisedElementParent) == "table" and frame.RaisedElementParent or frame
-	local rig = { tex = {} }
-	for i = 1, #ORDER do
-		local key = ORDER[i]
-		local tint = TIERS[key].file
-		local ok, tex = pcall(owner.CreateTexture, owner, nil, "OVERLAY", nil, 4)
-		if ok and tex then
-			tex:Hide()
-			local dressed = pcall(tex.SetTexture, tex, TIERS[key].path or MEDIA)
-			if dressed then
-				pcall(tex.SetVertexColor, tex, tint.r, tint.g, tint.b)
-				tex:SetSize(128, 128)
-				tex:SetPoint("TOPLEFT", portrait, "CENTER", -112 / 256 * 128, 94 / 256 * 128)
-				rig.tex[key] = tex
-			end
-		end
-	end
-	return rig
-end
-
-local function ElvUIRigFor(unit)
-	local frame = ElvUIFrame(unit)
-	if not frame then return nil end
-	local portrait = ElvUIPortrait(frame)
-	if not portrait then return nil end
-	local e = elvuiRigs[unit]
-	if e and e.frame == frame and e.portrait == portrait then return e end
-	if InCombat() then waiting = true return nil end
-	local rig = NewElvUIRig(frame, portrait)
-	e = { frame = frame, portrait = portrait, rig = rig }
-	elvuiRigs[unit] = e
-	return e
-end
-
-RefreshElvUI = function(unit)
-	local e = ElvUIRigFor(unit)
-	if not e then return false end
-	local portrait = e.portrait
-	-- ElvUI portraits are OFF by default (enable = false in its defaults):
-	-- then there is no portrait element to frame, so the dragon sits where
-	-- the portrait would sit, sized from ElvUI's configured portrait width
-	local portraitOn = type(e.frame.USE_PORTRAIT) ~= "boolean" or e.frame.USE_PORTRAIT == true
-	if portraitOn and type(portrait.IsShown) == "function" then
-		local shown = portrait:IsShown()
-		if not Secret(shown) and shown == false then portraitOn = false end
-	end
-	local w = nil
-	if type(e.frame.PORTRAIT_WIDTH) == "number" and e.frame.PORTRAIT_WIDTH > 4 then w = e.frame.PORTRAIT_WIDTH end
-	if not w and type(e.frame.db) == "table" and type(e.frame.db.portrait) == "table"
-		and type(e.frame.db.portrait.width) == "number" and e.frame.db.portrait.width > 4 then
-		w = e.frame.db.portrait.width
-	end
-	if not w and portraitOn then w = type(portrait.GetWidth) == "function" and portrait:GetWidth() or nil end
-	if Secret(w) or type(w) ~= "number" or w <= 4 then Show(e.rig, nil) return true end
-	local size = math.floor(w * 256 / 116 + 0.5)
-	local anchor, ax, ay
-	if portraitOn then
-		anchor, ax, ay = portrait, -112 / 256 * size, 94 / 256 * size
-	else
-		local fw = type(e.frame.GetWidth) == "function" and e.frame:GetWidth() or nil
-		if Secret(fw) or type(fw) ~= "number" or fw <= 4 then fw = 150 end
-		local inset = w / 2 + 3
-		local cx = -fw / 2 + inset
-		if e.frame.ORIENTATION == "RIGHT" then cx = fw / 2 - inset
-		elseif e.frame.ORIENTATION == "MIDDLE" then cx = 0 end
-		-- out towards the frame's edge, so the coil sits proud of the bar
-		-- instead of buried under it (left on a LEFT frame, right on RIGHT)
-		local shift = size * 0.18
-		if e.frame.ORIENTATION == "RIGHT" then cx = cx + shift
-		elseif e.frame.ORIENTATION ~= "MIDDLE" then cx = cx - shift end
-		anchor, ax, ay = e.frame, cx - 112 / 256 * size, 94 / 256 * size
-	end
-	for _, tex in pairs(e.rig.tex) do
-		pcall(tex.SetSize, tex, size, size)
-		pcall(tex.ClearAllPoints, tex)
-		pcall(tex.SetPoint, tex, "TOPLEFT", anchor, "CENTER", ax, ay)
-	end
-	Show(e.rig, RD.Enabled() and RD.TierOf(unit) or nil)
-	return true
 end
 
 -- ---------------------------------------------------------------- nameplates
@@ -806,7 +673,6 @@ RD.InstallChat = InstallChat
 -- ---------------------------------------------------------------- events
 local function HideAll()
 	for _, rig in pairs(rigs) do Show(rig, nil) end
-	for _, e in pairs(elvuiRigs) do Show(e.rig, nil) end
 	for frame in pairs(marks) do MarkHide(frame) end
 end
 
@@ -845,19 +711,6 @@ function RD.Report()
 	local api = type(CFU) == "table" and (type(CFU.AddSenderNameFilter) == "function" or type(CFU.AddMessageEventFilter) == "function")
 	local chat = api and ((chatHooked or elvuiChatHooked) and "hooked" or "not hooked yet") or "no name filter on this client"
 	OM.Say("  chat marks " .. chat .. " - guild roster knows " .. RD.RosterCount() .. " member(s)")
-	if ElvUIModule() then
-		for _, unit in ipairs({ "player", "target", "focus" }) do
-			local f = ElvUIFrame(unit)
-			local p = f and ElvUIPortrait(f) or nil
-			local e = elvuiRigs[unit]
-			local w = p and type(p.GetWidth) == "function" and p:GetWidth() or nil
-			local wstr = (type(w) == "number" and not Secret(w)) and tostring(math.floor(w)) .. "px" or "?"
-			OM.Say("  ElvUI " .. unit .. ": frame " .. (f and "found" or "missing") ..
-				", portrait " .. (p and wstr or "none") .. (f and f.USE_PORTRAIT == false and " (off in ElvUI config)" or "") ..
-				", dragon " .. (e and (e.rig.shown or "hidden") or "none") ..
-				", tier " .. tostring(RD.TierOf(unit)))
-		end
-	end
 	OM.Say("  /mytikas dragons on|off")
 end
 
@@ -897,12 +750,8 @@ ev:SetScript("OnEvent", function(_, event, arg1)
 			pcall(AskRoster)
 			pcall(InstallChat)
 		end
-		if (not installed or ElvUIModule()) and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-			-- ElvUI spawns its unit frames on entering the world, possibly
-			-- after this refresh; look again once they exist
-			for _, delay in ipairs({ 1, 3, 6 }) do
-				C_Timer.After(delay, function() pcall(RD.RefreshAll) end)
-			end
+		if not installed and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+			C_Timer.After(3, function() pcall(RD.RefreshAll) end)
 		end
 		return
 	end
