@@ -389,6 +389,28 @@ local function ElvUIPortrait(frame)
 	return nil
 end
 
+local function NewElvUIRig(frame, portrait)
+	-- on the unit frame itself, OVERLAY layer: the portrait's backdrop frame
+	-- is hidden for overlay portraits (which would hide the dragon with it)
+	local rig = { tex = {} }
+	for i = 1, #ORDER do
+		local key = ORDER[i]
+		local tint = TIERS[key].file
+		local ok, tex = pcall(frame.CreateTexture, frame, nil, "OVERLAY", nil, 4)
+		if ok and tex then
+			tex:Hide()
+			local dressed = pcall(tex.SetTexture, tex, TIERS[key].path or MEDIA)
+			if dressed then
+				pcall(tex.SetVertexColor, tex, tint.r, tint.g, tint.b)
+				tex:SetSize(128, 128)
+				tex:SetPoint("TOPLEFT", portrait, "CENTER", -112 / 256 * 128, 94 / 256 * 128)
+				rig.tex[key] = tex
+			end
+		end
+	end
+	return rig
+end
+
 local function ElvUIRigFor(unit)
 	local frame = ElvUIFrame(unit)
 	if not frame then return nil end
@@ -397,11 +419,7 @@ local function ElvUIRigFor(unit)
 	local e = elvuiRigs[unit]
 	if e and e.frame == frame and e.portrait == portrait then return e end
 	if InCombat() then waiting = true return nil end
-	local owner = type(portrait.backdrop) == "table" and portrait.backdrop or portrait
-	local rig = NewFileRig(owner, function(tex, size)
-		tex:SetSize(size, size)
-		tex:SetPoint("TOPLEFT", portrait, "CENTER", -112 / 256 * size, 94 / 256 * size)
-	end, 1, 3)
+	local rig = NewElvUIRig(frame, portrait)
 	e = { frame = frame, portrait = portrait, rig = rig }
 	elvuiRigs[unit] = e
 	return e
@@ -412,7 +430,13 @@ RefreshElvUI = function(unit)
 	if not e then return false end
 	local portrait = e.portrait
 	local usable = type(e.frame.USE_PORTRAIT) ~= "boolean" or e.frame.USE_PORTRAIT == true
-	local w = type(portrait.GetWidth) == "function" and portrait:GetWidth() or nil
+	local w = nil
+	if type(e.frame.PORTRAIT_WIDTH) == "number" and e.frame.PORTRAIT_WIDTH > 4 then w = e.frame.PORTRAIT_WIDTH end
+	if not w and type(e.frame.db) == "table" and type(e.frame.db.portrait) == "table"
+		and type(e.frame.db.portrait.width) == "number" and e.frame.db.portrait.width > 4 then
+		w = e.frame.db.portrait.width
+	end
+	if not w then w = type(portrait.GetWidth) == "function" and portrait:GetWidth() or nil end
 	if Secret(w) or type(w) ~= "number" or w <= 4 then usable = false end
 	if usable and type(portrait.IsShown) == "function" then
 		local shown = portrait:IsShown()
