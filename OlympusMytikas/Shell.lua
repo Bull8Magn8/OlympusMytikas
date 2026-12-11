@@ -94,11 +94,6 @@ local function BuildShell()
 		return nil
 	end
 	if not shell then return shell end
-	-- one-time diagnostic: which font face actually loaded on this client
-	if not shell.fontSaid then
-		shell.fontSaid = true
-		OM.Say("font: " .. tostring(OM.fontUsed or "unknown"))
-	end
 	return shell
 end
 
@@ -289,6 +284,8 @@ OM.RegisterPage("guide", function(p)
 		"Commands: /kos opens the board · /om recruitment · /kos owed who owes",
 		"Minimap badge: left click opens · right click posts an ad · drag moves it",
 		"The KoS ON pill top-right turns the whole kill-on-sight half off",
+		"Rank dragons: gold Eru Iluvatar, silver Valar, bronze Maiar, red Eonwe",
+		"Chode wears none. Chat, nameplates, portraits - /mytikas dragons on|off",
 	})
 end)
 
@@ -531,7 +528,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("OlympusMytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.0.0" end
+	if type(v) ~= "string" or v == "" then v = "2.0.1" end
 	return v
 end
 
@@ -696,6 +693,12 @@ do
 			OM.Show("guide")
 		elseif cmd == "version" or cmd == "ver" then
 			VersionCommand(full:match("^%s*%S+%s+(%S*)") or "")
+		elseif cmd == "dragons" then
+			if type(OM.RankDragons) == "table" and type(OM.RankDragons.Command) == "function" then
+				OM.RankDragons.Command(full:match("^%s*%S+%s+(.*)$") or "")
+			else
+				OM.Say("rank dragons are not loaded - restart the game")
+			end
 		elseif cmd == "hidden" or cmd == "chat" then
 			OM.Say("hidden Olympus addon messages (oldest first):")
 			if #hiddenChat == 0 then

@@ -42,6 +42,10 @@ do
 	local probeHost = CreateFrame("Frame", nil, UIParent)
 	probeHost:Hide()
 	local probe = probeHost:CreateFontString(nil, "OVERLAY")
+	local function normPath(s)
+		s = tostring(s or ""):lower():gsub("/", "\\")
+		return (s:gsub("%.ttf$", ""))
+	end
 	local function fontWorks(path)
 		if not probe or not probe.SetFont then return false end
 		local ok, loaded = pcall(function()
@@ -49,8 +53,9 @@ do
 			return probe:GetFont()
 		end)
 		if not ok or type(loaded) ~= "string" or loaded == "" then return false end
-		local base = path:match("([%w_]+)$")
-		return loaded:find(base, 1, true) ~= nil
+		local want = path:match("([%w_]+)%.ttf$") or path:match("([%w_]+)$")
+		if not want then return false end
+		return normPath(loaded):find(want:lower(), 1, true) ~= nil
 	end
 	local function pick(candidates)
 		for i = 1, #candidates do
@@ -58,8 +63,8 @@ do
 		end
 		return nil
 	end
-	local body = pick({ "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawik", "Fonts\\FRIZQT__.TTF" })
-	local bold = pick({ "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawikb", "Fonts\\2002B.TTF" })
+	local body = pick({ "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawik.ttf", "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawik", "Fonts\\FRIZQT__.TTF" })
+	local bold = pick({ "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawikb.ttf", "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawikb", "Fonts\\2002B.TTF" })
 	if body then OM.BODY_FONT = body end
 	if bold then OM.BOLD_FONT = bold end
 	OM.fontUsed = bold or body
@@ -101,10 +106,13 @@ end
 function OM.Label(parent, size, text, r, g, b, justify, layer, bold)
 	local fs = parent:CreateFontString(nil, layer or "OVERLAY")
 	if bold == nil then bold = true end
-	-- small text gets +1px: the client rasterises small sizes thin and soft,
+	-- small text gets a lift: the client rasterises tiny sizes thin and soft,
 	-- and the guild asked for larger, easier-to-read text
-	if size and size <= 11 then size = size + 1 end
+	if size and size <= 10 then size = size + 2
+	elseif size and size <= 12 then size = size + 1 end
+	-- plain rendering: MONOCHROME aliasing read as bitmap at these sizes
 	fs:SetFont(bold and OM.BOLD_FONT or OM.BODY_FONT, size or 12)
+	if type(fs.SetLineSpacing) == "function" then pcall(fs.SetLineSpacing, fs, 2) end
 	fs:SetJustifyH(justify or "LEFT")
 	if text then fs:SetText(text) end
 	if r then
