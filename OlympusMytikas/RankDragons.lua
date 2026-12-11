@@ -396,6 +396,7 @@ local function ElvUIRigFor(unit)
 	if not portrait then return nil end
 	local e = elvuiRigs[unit]
 	if e and e.frame == frame and e.portrait == portrait then return e end
+	if InCombat() then waiting = true return nil end
 	local owner = type(portrait.backdrop) == "table" and portrait.backdrop or portrait
 	local rig = NewFileRig(owner, function(tex, size)
 		tex:SetSize(size, size)
@@ -420,9 +421,9 @@ RefreshElvUI = function(unit)
 	if not usable then Show(e.rig, nil) return true end
 	local size = math.floor(w * 256 / 116 + 0.5)
 	for _, tex in pairs(e.rig.tex) do
-		tex:SetSize(size, size)
-		tex:ClearAllPoints()
-		tex:SetPoint("TOPLEFT", portrait, "CENTER", -112 / 256 * size, 94 / 256 * size)
+		pcall(tex.SetSize, tex, size, size)
+		pcall(tex.ClearAllPoints, tex)
+		pcall(tex.SetPoint, tex, "TOPLEFT", portrait, "CENTER", -112 / 256 * size, 94 / 256 * size)
 	end
 	Show(e.rig, RD.Enabled() and RD.TierOf(unit) or nil)
 	return true
@@ -781,6 +782,19 @@ function RD.Report()
 	local api = type(CFU) == "table" and (type(CFU.AddSenderNameFilter) == "function" or type(CFU.AddMessageEventFilter) == "function")
 	local chat = api and ((chatHooked or elvuiChatHooked) and "hooked" or "not hooked yet") or "no name filter on this client"
 	OM.Say("  chat marks " .. chat .. " - guild roster knows " .. RD.RosterCount() .. " member(s)")
+	if ElvUIModule() then
+		for _, unit in ipairs({ "player", "target", "focus" }) do
+			local f = ElvUIFrame(unit)
+			local p = f and ElvUIPortrait(f) or nil
+			local e = elvuiRigs[unit]
+			local w = p and type(p.GetWidth) == "function" and p:GetWidth() or nil
+			local wstr = (type(w) == "number" and not Secret(w)) and tostring(math.floor(w)) .. "px" or "?"
+			OM.Say("  ElvUI " .. unit .. ": frame " .. (f and "found" or "missing") ..
+				", portrait " .. (p and wstr or "none") ..
+				", dragon " .. (e and (e.rig.shown or "hidden") or "none") ..
+				", tier " .. tostring(RD.TierOf(unit)))
+		end
+	end
 	OM.Say("  /mytikas dragons on|off")
 end
 
@@ -820,8 +834,12 @@ ev:SetScript("OnEvent", function(_, event, arg1)
 			pcall(AskRoster)
 			pcall(InstallChat)
 		end
-		if not installed and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-			C_Timer.After(3, function() pcall(RD.RefreshAll) end)
+		if (not installed or ElvUIModule()) and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+			-- ElvUI spawns its unit frames on entering the world, possibly
+			-- after this refresh; look again once they exist
+			for _, delay in ipairs({ 1, 3, 6 }) do
+				C_Timer.After(delay, function() pcall(RD.RefreshAll) end)
+			end
 		end
 		return
 	end
