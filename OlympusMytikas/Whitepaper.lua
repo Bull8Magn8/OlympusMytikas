@@ -105,9 +105,8 @@ function OM.Label(parent, size, text, r, g, b, justify, layer, bold)
 	-- and the guild asked for larger, easier-to-read text
 	if size and size <= 10 then size = size + 2
 	elseif size and size <= 12 then size = size + 1 end
-	-- MONOCHROME: no anti-aliased blur at small sizes, so letter edges stay
-	-- crisp and the spacing between glyphs reads clean instead of smeared
-	fs:SetFont(bold and OM.BOLD_FONT or OM.BODY_FONT, size or 12, "MONOCHROME")
+	-- plain rendering: MONOCHROME aliasing read as bitmap at these sizes
+	fs:SetFont(bold and OM.BOLD_FONT or OM.BODY_FONT, size or 12)
 	if type(fs.SetLineSpacing) == "function" then pcall(fs.SetLineSpacing, fs, 2) end
 	fs:SetJustifyH(justify or "LEFT")
 	if text then fs:SetText(text) end
