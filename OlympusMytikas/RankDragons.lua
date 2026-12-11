@@ -167,12 +167,30 @@ end
 function RD.TierOf(unit)
 	if not RD.Enabled() then return nil end
 	if type(unit) ~= "string" or unit == "" then return nil end
-	if type(GetGuildInfo) ~= "function" then return nil end
-	local our = OurGuild()
-	if not our then return nil end
-	local ok, guild, rankName, rankIndex = pcall(GetGuildInfo, unit)
-	if not ok or Secret(guild, rankName, rankIndex) then return nil end
-	return RD.TierFor(guild, rankName, rankIndex, our)
+	local guildKnown = false
+	if type(GetGuildInfo) == "function" then
+		local our = OurGuild()
+		if our then
+			local ok, guild, rankName, rankIndex = pcall(GetGuildInfo, unit)
+			if ok and not Secret(guild, rankName, rankIndex) then
+				guildKnown = true
+				local tier = RD.TierFor(guild, rankName, rankIndex, our)
+				if tier then return tier end
+			end
+		end
+	end
+	-- a unit definitively in another guild gets nothing, roster or not
+	if guildKnown then return nil end
+	-- GetGuildInfo can hand back secret values on this client, which would
+	-- hide every portrait dragon; the roster (the same source guild chat
+	-- uses, and our guild only) still knows the rank
+	if type(UnitName) == "function" then
+		local ok, name = pcall(UnitName, unit)
+		if ok and not Secret(name) then
+			return RD.ChatTier(name)
+		end
+	end
+	return nil
 end
 
 -- ---------------------------------------------------------------- portrait art
