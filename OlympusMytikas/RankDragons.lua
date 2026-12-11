@@ -140,10 +140,49 @@ end
 -- ignored.
 local function RankKey(name)
 	if type(name) ~= "string" then return "" end
-	-- the accent goes before the lowercasing: Lua's lower() turns the UTF-8
-	-- lead byte C3 into E3, which would hide the sequence
-	local s = name:gsub("\195\186", "u"):gsub("\227\186", "u"):gsub("\250", "u")
-	s = s:gsub("\195\171", "e"):gsub("\195\169", "e"):gsub("\195\137", "e")
+	-- Fold every Latin-1 accented letter (UTF-8 C3 xx) to its base letter
+	-- BEFORE lowercasing: Lua's lower() turns the UTF-8 lead byte C3 into
+	-- E3, which would hide the sequence. So "Eonwë", "Eönwe", "EÔnwe" and
+	-- "Eonwe" are all the same rank. Any other non-letter bytes (combining
+	-- marks included) are stripped below.
+	local out = {}
+	local i = 1
+	while i <= #name do
+		local b = name:byte(i)
+		local b2 = name:byte(i + 1)
+		local rep = nil
+		if b == 195 and b2 then
+			if b2 >= 128 and b2 <= 133 then rep = "a"
+			elseif b2 == 134 then rep = "ae"
+			elseif b2 >= 136 and b2 <= 139 then rep = "e"
+			elseif b2 >= 140 and b2 <= 143 then rep = "i"
+			elseif b2 == 144 then rep = "d"
+			elseif b2 == 145 then rep = "n"
+			elseif b2 >= 146 and b2 <= 150 then rep = "o"
+			elseif b2 == 152 then rep = "o"
+			elseif b2 >= 153 and b2 <= 156 then rep = "u"
+			elseif b2 == 157 then rep = "y"
+			elseif b2 >= 160 and b2 <= 165 then rep = "a"
+			elseif b2 == 166 then rep = "ae"
+			elseif b2 == 167 then rep = "c"
+			elseif b2 >= 168 and b2 <= 171 then rep = "e"
+			elseif b2 >= 172 and b2 <= 175 then rep = "i"
+			elseif b2 == 176 then rep = "d"
+			elseif b2 == 177 then rep = "n"
+			elseif b2 >= 178 and b2 <= 182 then rep = "o"
+			elseif b2 == 184 then rep = "o"
+			elseif b2 >= 185 and b2 <= 188 then rep = "u"
+			elseif b2 == 189 or b2 == 191 then rep = "y" end
+		end
+		if rep then
+			out[#out + 1] = rep
+			i = i + 2
+		else
+			out[#out + 1] = string.sub(name, i, i)
+			i = i + 1
+		end
+	end
+	local s = table.concat(out)
 	s = s:lower()
 	s = s:gsub("[^%a%s]", "")
 	s = s:gsub("%s+", " ")
@@ -711,6 +750,16 @@ function RD.Report()
 	local api = type(CFU) == "table" and (type(CFU.AddSenderNameFilter) == "function" or type(CFU.AddMessageEventFilter) == "function")
 	local chat = api and ((chatHooked or elvuiChatHooked) and "hooked" or "not hooked yet") or "no name filter on this client"
 	OM.Say("  chat marks " .. chat .. " - guild roster knows " .. RD.RosterCount() .. " member(s)")
+	local seen, rlist = {}, {}
+	for _, row in pairs(roster) do
+		local rn = row.rank
+		if type(rn) == "string" and rn ~= "" and not seen[rn] then
+			seen[rn] = true
+			rlist[#rlist + 1] = rn .. "=" .. tostring(RD.TierForRank(rn, row.index))
+		end
+	end
+	table.sort(rlist)
+	OM.Say("  ranks in roster: " .. (rlist[1] and table.concat(rlist, ", ") or "none"))
 	OM.Say("  /mytikas dragons on|off")
 end
 
