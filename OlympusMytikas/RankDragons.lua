@@ -447,25 +447,39 @@ RefreshElvUI = function(unit)
 	local e = ElvUIRigFor(unit)
 	if not e then return false end
 	local portrait = e.portrait
-	local usable = type(e.frame.USE_PORTRAIT) ~= "boolean" or e.frame.USE_PORTRAIT == true
+	-- ElvUI portraits are OFF by default (enable = false in its defaults):
+	-- then there is no portrait element to frame, so the dragon sits where
+	-- the portrait would sit, sized from ElvUI's configured portrait width
+	local portraitOn = type(e.frame.USE_PORTRAIT) ~= "boolean" or e.frame.USE_PORTRAIT == true
+	if portraitOn and type(portrait.IsShown) == "function" then
+		local shown = portrait:IsShown()
+		if not Secret(shown) and shown == false then portraitOn = false end
+	end
 	local w = nil
 	if type(e.frame.PORTRAIT_WIDTH) == "number" and e.frame.PORTRAIT_WIDTH > 4 then w = e.frame.PORTRAIT_WIDTH end
 	if not w and type(e.frame.db) == "table" and type(e.frame.db.portrait) == "table"
 		and type(e.frame.db.portrait.width) == "number" and e.frame.db.portrait.width > 4 then
 		w = e.frame.db.portrait.width
 	end
-	if not w then w = type(portrait.GetWidth) == "function" and portrait:GetWidth() or nil end
-	if Secret(w) or type(w) ~= "number" or w <= 4 then usable = false end
-	if usable and type(portrait.IsShown) == "function" then
-		local shown = portrait:IsShown()
-		if not Secret(shown) and shown == false then usable = false end
-	end
-	if not usable then Show(e.rig, nil) return true end
+	if not w and portraitOn then w = type(portrait.GetWidth) == "function" and portrait:GetWidth() or nil end
+	if Secret(w) or type(w) ~= "number" or w <= 4 then Show(e.rig, nil) return true end
 	local size = math.floor(w * 256 / 116 + 0.5)
+	local anchor, ax, ay
+	if portraitOn then
+		anchor, ax, ay = portrait, -112 / 256 * size, 94 / 256 * size
+	else
+		local fw = type(e.frame.GetWidth) == "function" and e.frame:GetWidth() or nil
+		if Secret(fw) or type(fw) ~= "number" or fw <= 4 then fw = 150 end
+		local inset = w / 2 + 3
+		local cx = -fw / 2 + inset
+		if e.frame.ORIENTATION == "RIGHT" then cx = fw / 2 - inset
+		elseif e.frame.ORIENTATION == "MIDDLE" then cx = 0 end
+		anchor, ax, ay = e.frame, cx - 112 / 256 * size, 94 / 256 * size
+	end
 	for _, tex in pairs(e.rig.tex) do
 		pcall(tex.SetSize, tex, size, size)
 		pcall(tex.ClearAllPoints, tex)
-		pcall(tex.SetPoint, tex, "TOPLEFT", portrait, "CENTER", -112 / 256 * size, 94 / 256 * size)
+		pcall(tex.SetPoint, tex, "TOPLEFT", anchor, "CENTER", ax, ay)
 	end
 	Show(e.rig, RD.Enabled() and RD.TierOf(unit) or nil)
 	return true
@@ -832,7 +846,7 @@ function RD.Report()
 			local w = p and type(p.GetWidth) == "function" and p:GetWidth() or nil
 			local wstr = (type(w) == "number" and not Secret(w)) and tostring(math.floor(w)) .. "px" or "?"
 			OM.Say("  ElvUI " .. unit .. ": frame " .. (f and "found" or "missing") ..
-				", portrait " .. (p and wstr or "none") ..
+				", portrait " .. (p and wstr or "none") .. (f and f.USE_PORTRAIT == false and " (off in ElvUI config)" or "") ..
 				", dragon " .. (e and (e.rig.shown or "hidden") or "none") ..
 				", tier " .. tostring(RD.TierOf(unit)))
 		end
