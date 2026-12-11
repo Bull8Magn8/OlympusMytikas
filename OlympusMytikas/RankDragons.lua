@@ -85,6 +85,7 @@ local NP_SIZE = 16
 
 local rigs = {}
 local partyRigs = {}
+local RefreshElvUI -- defined with the ElvUI portrait rigs below
 local marks = {}
 local rankCache = {}
 local cacheStamp = 0
@@ -248,6 +249,12 @@ local function Show(rig, key)
 end
 
 local function Refresh(unit)
+	if RefreshElvUI and RefreshElvUI(unit) then
+		-- ElvUI owns this unit's portrait: its dragon shows there, and any
+		-- rig on the hidden Blizzard frame stays hidden
+		if rigs[unit] then Show(rigs[unit], nil) end
+		return
+	end
 	local rig = rigs[unit]
 	if not rig then return end
 	if not RD.Enabled() then return Show(rig, nil) end
@@ -339,6 +346,86 @@ local function MapParty()
 	for _, rig in pairs(partyRigs) do
 		if not mapped[rig] then Show(rig, nil) end
 	end
+end
+
+-- ---------------------------------------------------------------- ElvUI frames
+-- ElvUI hides the Blizzard frames and builds its own (ElvUF_Player and so on)
+-- with square portraits, so there the dragons go round the ElvUI portrait
+-- instead: the file dragon centred on it and sized from it. The coil's hole
+-- sits at (112, 94) of the 256 canvas with a radius of about 58 file pixels,
+-- so a square portrait of width w takes a texture of w * 256 / 116.
+local elvuiRigs = {}
+
+local function ElvUIModule()
+	local E = rawget(_G, "ElvUI")
+	if type(E) ~= "table" or type(E[1]) ~= "table" then return nil end
+	local getModule = E[1].GetModule
+	if type(getModule) ~= "function" then return nil end
+	local ok, uf = pcall(getModule, E[1], "UnitFrames")
+	if not ok or type(uf) ~= "table" then return nil end
+	local priv = E[1].private
+	if type(priv) == "table" and type(priv.unitframe) == "table" and priv.unitframe.enable == false then return nil end
+	return uf
+end
+
+local function ElvUIFrame(unit)
+	local uf = ElvUIModule()
+	if uf and type(uf[unit]) == "table" then return uf[unit] end
+	local nm = ({ player = "Player", target = "Target", focus = "Focus" })[unit]
+	if not nm then
+		local i = tonumber(unit:match("^party(%d+)$"))
+		if i then nm = "Party" .. i end
+	end
+	if nm then
+		local f = rawget(_G, "ElvUF_" .. nm)
+		if type(f) == "table" then return f end
+	end
+	return nil
+end
+
+local function ElvUIPortrait(frame)
+	if type(frame.Portrait) == "table" then return frame.Portrait end
+	if type(frame.Portrait2D) == "table" then return frame.Portrait2D end
+	return nil
+end
+
+local function ElvUIRigFor(unit)
+	local frame = ElvUIFrame(unit)
+	if not frame then return nil end
+	local portrait = ElvUIPortrait(frame)
+	if not portrait then return nil end
+	local e = elvuiRigs[unit]
+	if e and e.frame == frame and e.portrait == portrait then return e end
+	local owner = type(portrait.backdrop) == "table" and portrait.backdrop or portrait
+	local rig = NewFileRig(owner, function(tex, size)
+		tex:SetSize(size, size)
+		tex:SetPoint("TOPLEFT", portrait, "CENTER", -112 / 256 * size, 94 / 256 * size)
+	end, 1, 3)
+	e = { frame = frame, portrait = portrait, rig = rig }
+	elvuiRigs[unit] = e
+	return e
+end
+
+RefreshElvUI = function(unit)
+	local e = ElvUIRigFor(unit)
+	if not e then return false end
+	local portrait = e.portrait
+	local usable = type(e.frame.USE_PORTRAIT) ~= "boolean" or e.frame.USE_PORTRAIT == true
+	local w = type(portrait.GetWidth) == "function" and portrait:GetWidth() or nil
+	if Secret(w) or type(w) ~= "number" or w <= 4 then usable = false end
+	if usable and type(portrait.IsShown) == "function" then
+		local shown = portrait:IsShown()
+		if not Secret(shown) and shown == false then usable = false end
+	end
+	if not usable then Show(e.rig, nil) return true end
+	local size = math.floor(w * 256 / 116 + 0.5)
+	for _, tex in pairs(e.rig.tex) do
+		tex:SetSize(size, size)
+		tex:ClearAllPoints()
+		tex:SetPoint("TOPLEFT", portrait, "CENTER", -112 / 256 * size, 94 / 256 * size)
+	end
+	Show(e.rig, RD.Enabled() and RD.TierOf(unit) or nil)
+	return true
 end
 
 -- ---------------------------------------------------------------- nameplates
@@ -498,10 +585,10 @@ local CHAT_EVENTS = {
 local CHAT_SIZE = 14
 -- one baked-colour dragon-head file per rank
 local CHAT_ART = {
-	gold   = "Interface\\AddOns\\OlympusMytikas\\Media\\chat-dragon-gold",
-	silver = "Interface\\AddOns\\OlympusMytikas\\Media\\chat-dragon-silver",
-	bronze = "Interface\\AddOns\\OlympusMytikas\\Media\\chat-dragon-bronze",
-	red    = "Interface\\AddOns\\OlympusMytikas\\Media\\chat-dragon-red",
+	gold   = "Interface\\AddOns\\OlympusMytikas\\Media\\chatdragongold",
+	silver = "Interface\\AddOns\\OlympusMytikas\\Media\\chatdragonsilver",
+	bronze = "Interface\\AddOns\\OlympusMytikas\\Media\\chatdragonbronze",
+	red    = "Interface\\AddOns\\OlympusMytikas\\Media\\chatdragonred",
 }
 
 -- A member's name as the roster and the chat line agree on it: lower case, no
@@ -610,20 +697,58 @@ local function ChatFilter(event, name, text, sender)
 	return art .. clean
 end
 
+-- The same mark through a message event filter. The game runs those before
+-- it builds the displayed name, and ElvUI's replacement chat handler runs
+-- them too - but never the sender-name filters above, which is why chat
+-- dragons vanished under ElvUI. Here the mark goes into arg2 (the sender);
+-- under the game's own handler the sender filter above then sees it, strips
+-- it and puts the same one back, so there is still only ever one dragon.
+local function ChatPassThrough(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15, arg16, arg17)
+	return false, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15, arg16, arg17
+end
+
+local function ChatMessageFilter(frame, event, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15, arg16, arg17)
+	if not CHAT_EVENTS[event] or not RD.Enabled() or type(arg2) ~= "string" or arg2 == "" or Secret(arg2) then
+		return ChatPassThrough(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15, arg16, arg17)
+	end
+	local ok, tier = pcall(RD.ChatTier, arg2)
+	local art = ok and tier and RD.ChatArt(tier) or nil
+	if not art then
+		return ChatPassThrough(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15, arg16, arg17)
+	end
+	if arg2:sub(1, #art) == art then
+		return ChatPassThrough(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15, arg16, arg17)
+	end
+	local clean = arg2:gsub("^|A:[^|]*|a", ""):gsub("^|T[^|]*|t", "")
+	return false, arg1, art .. clean, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15, arg16, arg17
+end
+
 local chatHooked = false
+local chatMsgHooked = false
 local function InstallChat()
-	if chatHooked then return true end
+	if chatHooked and chatMsgHooked then return true end
 	local CFU = rawget(_G, "ChatFrameUtil")
-	if type(CFU) ~= "table" or type(CFU.AddSenderNameFilter) ~= "function" then return false end
-	chatHooked = pcall(CFU.AddSenderNameFilter, ChatFilter) == true
-	return chatHooked
+	if type(CFU) ~= "table" then return chatHooked or chatMsgHooked end
+	if not chatHooked and type(CFU.AddSenderNameFilter) == "function" then
+		chatHooked = pcall(CFU.AddSenderNameFilter, ChatFilter) == true
+	end
+	if not chatMsgHooked and type(CFU.AddMessageEventFilter) == "function" then
+		local any = false
+		for event in pairs(CHAT_EVENTS) do
+			if pcall(CFU.AddMessageEventFilter, event, ChatMessageFilter) then any = true end
+		end
+		chatMsgHooked = any
+	end
+	return chatHooked or chatMsgHooked
 end
 RD.ChatFilter = ChatFilter
+RD.ChatMessageFilter = ChatMessageFilter
 RD.InstallChat = InstallChat
 
 -- ---------------------------------------------------------------- events
 local function HideAll()
 	for _, rig in pairs(rigs) do Show(rig, nil) end
+	for _, e in pairs(elvuiRigs) do Show(e.rig, nil) end
 	for frame in pairs(marks) do MarkHide(frame) end
 end
 
@@ -659,8 +784,8 @@ function RD.Report()
 	-- what a bug report needs: is the chat hook there, and does the roster
 	-- hold our guild yet
 	local CFU = rawget(_G, "ChatFrameUtil")
-	local api = type(CFU) == "table" and type(CFU.AddSenderNameFilter) == "function"
-	local chat = api and (chatHooked and "hooked" or "not hooked yet") or "no name filter on this client"
+	local api = type(CFU) == "table" and (type(CFU.AddSenderNameFilter) == "function" or type(CFU.AddMessageEventFilter) == "function")
+	local chat = api and ((chatHooked or chatMsgHooked) and "hooked" or "not hooked yet") or "no name filter on this client"
 	OM.Say("  chat marks " .. chat .. " - guild roster knows " .. RD.RosterCount() .. " member(s)")
 	OM.Say("  /mytikas dragons on|off")
 end
@@ -687,6 +812,7 @@ Reg("GUILD_ROSTER_UPDATE")
 Reg("PLAYER_GUILD_UPDATE")
 Reg("GROUP_ROSTER_UPDATE")
 Reg("UNIT_NAME_UPDATE")
+Reg("UNIT_PORTRAIT_UPDATE")
 Reg("PLAYER_TARGET_CHANGED")
 Reg("PLAYER_FOCUS_CHANGED")
 Reg("NAME_PLATE_UNIT_ADDED")
@@ -727,6 +853,13 @@ ev:SetScript("OnEvent", function(_, event, arg1)
 	end
 	if event == "PLAYER_FOCUS_CHANGED" then
 		Refresh("focus")
+		return
+	end
+	if event == "UNIT_PORTRAIT_UPDATE" then
+		local unit = type(arg1) == "string" and arg1 or ""
+		if unit == "player" or unit == "target" or unit == "focus" or unit:match("^party%d+$") then
+			Refresh(unit)
+		end
 		return
 	end
 	if event == "UNIT_NAME_UPDATE" then
