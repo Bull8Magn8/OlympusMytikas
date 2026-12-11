@@ -408,13 +408,15 @@ local function ElvUIPortrait(frame)
 end
 
 local function NewElvUIRig(frame, portrait)
-	-- on the unit frame itself, OVERLAY layer: the portrait's backdrop frame
-	-- is hidden for overlay portraits (which would hide the dragon with it)
+	-- on ElvUI's raised-element parent when it has one (that is where ElvUI
+	-- puts the health bar, so a plain child of the frame hides behind it),
+	-- OVERLAY layer either way
+	local owner = type(frame.RaisedElementParent) == "table" and frame.RaisedElementParent or frame
 	local rig = { tex = {} }
 	for i = 1, #ORDER do
 		local key = ORDER[i]
 		local tint = TIERS[key].file
-		local ok, tex = pcall(frame.CreateTexture, frame, nil, "OVERLAY", nil, 4)
+		local ok, tex = pcall(owner.CreateTexture, owner, nil, "OVERLAY", nil, 4)
 		if ok and tex then
 			tex:Hide()
 			local dressed = pcall(tex.SetTexture, tex, TIERS[key].path or MEDIA)
@@ -474,6 +476,11 @@ RefreshElvUI = function(unit)
 		local cx = -fw / 2 + inset
 		if e.frame.ORIENTATION == "RIGHT" then cx = fw / 2 - inset
 		elseif e.frame.ORIENTATION == "MIDDLE" then cx = 0 end
+		-- out towards the frame's edge, so the coil sits proud of the bar
+		-- instead of buried under it (left on a LEFT frame, right on RIGHT)
+		local shift = size * 0.18
+		if e.frame.ORIENTATION == "RIGHT" then cx = cx + shift
+		elseif e.frame.ORIENTATION ~= "MIDDLE" then cx = cx - shift end
 		anchor, ax, ay = e.frame, cx - 112 / 256 * size, 94 / 256 * size
 	end
 	for _, tex in pairs(e.rig.tex) do
