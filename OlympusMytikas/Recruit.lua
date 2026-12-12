@@ -277,6 +277,7 @@ end
 local pending   -- the post we are waiting to see echo back into chat
 local lastBlock -- the last action the client blocked, e.g. "a send"
 local blockSaid = {}
+local uiPage = 1  -- the ad shown in the box; the keybind posts this one, like the Post button
 
 local function PostAll(forceIndex, quiet)
 	local idx, msg = Pick(forceIndex)
@@ -322,6 +323,7 @@ local function PostAll(forceIndex, quiet)
 end
 Recruit.PostAll = PostAll
 Recruit.PostRandomAd = function() PostAll() end
+OM.PostRandomAd = Recruit.PostRandomAd  -- the minimap button's right-click looks for it here
 
 -- ===========================================================================
 -- Guild invite, ported from 1.2.0. Since 1.60.1 no addon may invite, so the
@@ -638,7 +640,7 @@ end
 
 -- The keybind globals Bindings.xml calls. The names are the ones 1.x used, so a
 -- player's existing keybinds keep working after the update.
-function OlympusRecruit_Post() PostAll() end
+function OlympusRecruit_Post() PostAll(uiPage) end
 function OlympusRecruit_UI() OM.Show("recruit") end
 
 -- the echo + the block report
@@ -677,7 +679,7 @@ frame:SetScript("OnEvent", function(self, event, msg1, _, _, _, _, _, _, _, _, _
 end)
 
 ---- the page ---------------------------------------------------------------
-local uiPage = 1
+-- uiPage is declared up with the post locals: the keybind posts it too
 local ui = {}
 
 local function Shown()
