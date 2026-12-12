@@ -1255,14 +1255,14 @@ OM.RegisterPage("officers", function(p)
 	-- like the Recruit poster: a small pool of ready-made guild messages;
 	-- click the poster (or Previous/Next) to look through them, then post
 	local MSG_POOL = {
-		"Alert: agents without Olympus Mytikas have been spotted. Codename: Blue Hair. Mission: infiltrate the guild, nod politely, and call every install 'problematic'. HQ sees you.",
-		"Suspect sighted: guild member, no addon, acting suspiciously normal. Intelligence confirms: undercover operative for the Woke Brigade. His mission? Blend in by never installing anything.",
-		"HQ update: three more double agents found without Olympus Mytikas. Their handler in the Liberal Collective briefs them nightly: 'Stay blind. Say nothing. Definitely don't install.'",
-		"Warning: a sleeper cell of non-installers is active in guild chat. They answer every question with 'maybe ask an officer?' Classic Blue Hair Brigade tradecraft.",
-		"Classified intel: players without Olympus Mytikas aren't AFK. They're deep-cover plants. Cover story: 'I'll install it later.' Handler: the Woke Brigade's Ministry of Fun Prevention.",
-		"HQ warning: sleeper agents without Olympus Mytikas have a second mission — report every name in guild chat to Blizzard until half the guild is 'Bob' and 'Xyzzyx'. Handler: the Blue Hair Brigade. Install to blow their cover.",
-		"The name's Mytikas. Olympus Mytikas. You, however, are officially codenamed 'Mole' until the install check clears you. Agents of the Blue Hair Brigade don't usually confess this quickly.",
-		"CLASSIFIED: non-installers are enemy operatives. Latest reports: a cell of the Woke Brigade is pretending the install button is a trap. Blow their cover — install Olympus Mytikas.",
+		"From the summit we watch the lower camps — and we can see exactly who hasn't installed Olympus Mytikas. The King gave one signal. Yours hasn't arrived. Ascend or be known as a lower-slope lurker.",
+		"They called us the ones who never came back down. Then there are three members still standing in the lower camp without Olympus Mytikas, telling everyone they'll 'ascend later'. The mountain is waiting. It is not patient.",
+		"Mytikas leaves no banner behind. Curious, then, that every non-installer leaves a huge one: no addon, full tabard, announcing themselves to the summit watch. Subtlety was never your speciality.",
+		"Our old order removed what must be removed, and certain names were no longer spoken. The install check uses a kinder method: it simply lists yours until you install. Progress.",
+		"We learned the exact hours the crowds would be loudest. The install check has learned yours: the exact minute you logged in without Olympus Mytikas. The summit keeps records. Ascend.",
+		"The King's signal has been given. The work begins again. Unfortunately three agents missed it, being asleep in the lower camp without Olympus Mytikas. The mountain is high enough. You are not on it yet.",
+		"We were ordered to let our old names die. Our non-installers took it literally — new excuses every week, same missing addon. The summit remembers. Install and let the excuses die instead.",
+		"A record was found in the ashes of a burned camp above the ridge. It lists three members without Olympus Mytikas. Tonight the world opens. Only the ones meant to see the peak will look up — and find you down there. Ascend.",
 	}
 	local msgIndex = 1
 	local msgLabel = OM.Label(p, 11, "", sub[1], sub[2], sub[3])
