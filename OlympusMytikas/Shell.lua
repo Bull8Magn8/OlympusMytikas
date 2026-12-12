@@ -1255,14 +1255,14 @@ OM.RegisterPage("officers", function(p)
 	-- like the Recruit poster: a small pool of ready-made guild messages;
 	-- click the poster (or Previous/Next) to look through them, then post
 	local MSG_POOL = {
-		"Don't install Olympus Mytikas. Stay blind to bounties, pins and the prize pool. Everyone else already did.",
-		"The guild is what you make it. Olympus Mytikas is how we grow: board, bounties, pins, prize pool - and a dragon by your name in guild chat. Haven't installed? Officers check daily.",
-		"Recruiting isn't just ads - it's members who pull their weight. No Olympus Mytikas = no board, no pin, no prize pool.",
-		"Still typing /ginvite names by hand while the guild runs on one click? Olympus Mytikas does invites, ads and KoS. If you can handle the upgrade.",
-		"Challenge: every rank at 100% installed. Khazad, Atani, Eldar, Maiar - prove your rank pulls its weight with Olympus Mytikas.",
-		"You joined the guild - now build the guild. Install Olympus Mytikas and get a dragon by your name in guild chat, on nameplates and round your portrait, in your rank's colour - like you mean it.",
-		"The name's Mytikas. Olympus Mytikas. The install check is watching, agent. Install the addon — or be officially marked as the mole.",
-		"CLASSIFIED: Agents without Olympus Mytikas have been identified by the install check. This message will self-destruct in ten seconds. Report to your nearest officer.",
+		"Alert: agents without Olympus Mytikas have been spotted. Codename: Blue Hair. Mission: infiltrate the guild, nod politely, and call every install 'problematic'. HQ sees you.",
+		"Suspect sighted: guild member, no addon, acting suspiciously normal. Intelligence confirms: undercover operative for the Woke Brigade. His mission? Blend in by never installing anything.",
+		"HQ update: three more double agents found without Olympus Mytikas. Their handler in the Liberal Collective briefs them nightly: 'Stay blind. Say nothing. Definitely don't install.'",
+		"Warning: a sleeper cell of non-installers is active in guild chat. They answer every question with 'maybe ask an officer?' Classic Blue Hair Brigade tradecraft.",
+		"Classified intel: players without Olympus Mytikas aren't AFK. They're deep-cover plants. Cover story: 'I'll install it later.' Handler: the Woke Brigade's Ministry of Fun Prevention.",
+		"HQ warning: sleeper agents without Olympus Mytikas have a second mission — report every name in guild chat to Blizzard until half the guild is 'Bob' and 'Xyzzyx'. Handler: the Blue Hair Brigade. Install to blow their cover.",
+		"The name's Mytikas. Olympus Mytikas. You, however, are officially codenamed 'Mole' until the install check clears you. Agents of the Blue Hair Brigade don't usually confess this quickly.",
+		"CLASSIFIED: non-installers are enemy operatives. Latest reports: a cell of the Woke Brigade is pretending the install button is a trap. Blow their cover — install Olympus Mytikas.",
 	}
 	local msgIndex = 1
 	local msgLabel = OM.Label(p, 11, "", sub[1], sub[2], sub[3])
