@@ -8,6 +8,7 @@
 local ADDON, OM = ...
 local shell, content, active
 local tabButtons, pages = {}, {}
+local officersRefresh
 
 -- ---------------------------------------------------------------- tabs
 -- Order, left to right: Start here, Recruit, Kill on Sight - and the KoS
@@ -41,6 +42,25 @@ local function SetKosEnabled(on)
 	OM.Say("Kill on Sight is now " .. (on and "ON" or "OFF") .. ".")
 end
 OM.SetKosEnabled = SetKosEnabled
+
+-- The guild master (rank 0, whatever it is called) and the Valar officers:
+-- the only ranks who ever see the officers' install check.
+local function IsOfficer()
+	local ok, res = pcall(function()
+		if type(GetGuildInfo) ~= "function" then return false end
+		local _, rankName, rankIndex = GetGuildInfo("player")
+		if rankIndex == 0 then return true end
+		if type(rankName) ~= "string" then return false end
+		local key
+		if type(OM.RankDragons) == "table" and type(OM.RankDragons.RankKey) == "function" then
+			key = OM.RankDragons.RankKey(rankName)
+		else
+			key = rankName:lower():gsub("[^%a%s]", ""):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
+		end
+		return key == "valar" or key == "eru iluvatar" or key == "guild master"
+	end)
+	return ok and res == true
+end
 
 local function BuildShell()
 	if shell then return shell end
@@ -81,6 +101,21 @@ local function BuildShell()
 		"Off = no kill notices, no board sync, no badges or pins. Recruit keeps working.")
 	f.kosPill = pill
 
+	-- officers only (guild master and Valar): the install-check page
+	if IsOfficer() then
+		local ob = OM.Button(f, "Officers", 110, 24, "tab")
+		ob:SetPoint("TOPRIGHT", f, "TOPRIGHT", -24, -58)
+		ob.tabLine = ob:CreateTexture(nil, "OVERLAY", nil, 2)
+		ob.tabLine:SetColorTexture(OM.INK[1], OM.INK[2], OM.INK[3])
+		ob.tabLine:SetHeight(3)
+		ob.tabLine:SetPoint("BOTTOMLEFT", ob, "BOTTOMLEFT", 0, 1)
+		ob.tabLine:SetPoint("BOTTOMRIGHT", ob, "BOTTOMRIGHT", 0, 1)
+		ob.tabLine:Hide()
+		ob:SetScript("OnClick", function() OM.Show("officers") end)
+		OM.Tip(ob, "Officers", "Who is online but not answering the addon check. Only the guild master and Valar see this.")
+		tabButtons.officers = ob
+	end
+
 	-- the page container
 	content = CreateFrame("Frame", nil, f)
 	content:SetSize(560, 770)
@@ -113,7 +148,8 @@ function OM.RegisterPage(key, builder)
 end
 
 function OM.Show(key)
-	if key ~= "guide" and key ~= "recruit" and key ~= "kos" then
+	if key == "officers" and not IsOfficer() then key = "guide" end
+	if key ~= "guide" and key ~= "recruit" and key ~= "kos" and key ~= "officers" then
 		key = "guide"
 	end
 	if key == "kos" and not KosEnabled() then key = "recruit" end
@@ -170,10 +206,14 @@ function OM.Show(key)
 		if key == "guide" then tabButtons.guide.tabLine:Show() else tabButtons.guide.tabLine:Hide() end
 		if key == "recruit" then tabButtons.recruit.tabLine:Show() else tabButtons.recruit.tabLine:Hide() end
 		if key == "kos" then tabButtons.kos.tabLine:Show() else tabButtons.kos.tabLine:Hide() end
+		if tabButtons.officers then
+			if key == "officers" then tabButtons.officers.tabLine:Show() else tabButtons.officers.tabLine:Hide() end
+		end
 	end
 	active = key
 	if OlympusMytikasDB == nil then OlympusMytikasDB = {} end
 	OlympusMytikasDB.lastTab = key
+	if key == "officers" and officersRefresh then pcall(officersRefresh) end
 	shell:Show()
 	return shell
 end
@@ -593,10 +633,22 @@ local function AskVersion()
 	end
 end
 
-local function AnswerVersion(dist)
+-- the officers' sweep ask: same wire, sent two ways so older builds answer
+-- too. Older builds answer an ordinary ask only when they are NEWER than
+-- the asker, so the ordinary ask carries a deliberately tiny version
+-- (0.0.1) that every install is newer than; this build also answers the
+-- flagged ask whatever its version. Older builds ignore the flag.
+local function AskSweep()
+	if type(IsInGuild) == "function" and IsInGuild() then
+		SendVersion("Q\t" .. myVersion .. "\tS", "GUILD")
+		SendVersion("Q\t0.0.1", "GUILD")
+	end
+end
+
+local function AnswerVersion(dist, force)
 	if not dist then return end
 	local t = VerNow()
-	if verLastAnswer[dist] and t - verLastAnswer[dist] < 60 then return end
+	if not force and verLastAnswer[dist] and t - verLastAnswer[dist] < 60 then return end
 	verLastAnswer[dist] = t
 	local function go()
 		SendVersion("V\t" .. myVersion, dist)
@@ -620,15 +672,130 @@ local function OnVersionReport(v, sender, dist)
 	ConfirmVersion(v)
 end
 
+-- ---- the officers' install check -------------------------------------------
+-- GM/Valar only, and only ever shown on their own screens: the sweep ping
+-- goes out like the ordinary version ask, installers answer it, and the
+-- list of online members who did NOT answer is built locally on the
+-- officer's client. Nothing naming anybody is ever sent anywhere.
+local SWEEP_WINDOW = 10
+local sweepActive = false
+local sweepSeen = {}
+local installReport = nil -- { at, checked, missing = { { name, rank, level }, ... } }
+
+local function SweepKey(name)
+	if type(name) ~= "string" then return nil end
+	local s = name:lower():gsub("%-.*$", ""):gsub("^%s+", ""):gsub("%s+$", "")
+	return s ~= "" and s or nil
+end
+
+-- Forever names are two words and the roster, the sender of an addon
+-- message and UnitName do not all carry the same form ("First Surname"
+-- here, "First-Realm" there), so matching uses the full name and the
+-- first word alike
+local function SweepKeys(name)
+	local out = {}
+	local full = SweepKey(name)
+	if full then
+		out[full] = true
+		local first = full:match("^(%S+)")
+		if first then out[first] = true end
+	end
+	return out
+end
+
+local function RecordSweepReply(sender, v)
+	if not sweepActive then return end
+	for key in pairs(SweepKeys(sender)) do sweepSeen[key] = v end
+end
+
+local function RequestRoster()
+	if type(C_GuildInfo) == "table" and type(C_GuildInfo.GuildRoster) == "function" then
+		pcall(C_GuildInfo.GuildRoster)
+	elseif type(GuildRoster) == "function" then
+		pcall(GuildRoster)
+	end
+end
+
+local function FinishSweep()
+	if not sweepActive then return end
+	sweepActive = false
+	RequestRoster()
+	local missing, answered, checked = {}, {}, 0
+	local selfKeys = {}
+	if type(UnitName) == "function" then
+		local ok, myName = pcall(UnitName, "player")
+		if ok then selfKeys = SweepKeys(myName) end
+	end
+	if type(GetNumGuildMembers) == "function" and type(GetGuildRosterInfo) == "function" then
+		local ok, total = pcall(GetNumGuildMembers)
+		if ok and type(total) == "number" and total > 0 and total <= 5000 then
+			for i = 1, total do
+				pcall(function()
+					local name, rankName, _, level, _, _, _, _, online = GetGuildRosterInfo(i)
+					if type(name) == "string" and online == true then
+						local keys = SweepKeys(name)
+						local isSelf, hasAnswered = false, false
+						for key in pairs(keys) do
+							if selfKeys[key] then isSelf = true end
+							if sweepSeen[key] then hasAnswered = true end
+						end
+						if not isSelf then
+							checked = checked + 1
+							if hasAnswered then
+								answered[#answered + 1] = name
+							else
+								missing[#missing + 1] = { name = name, rank = rankName, level = level }
+							end
+						end
+					end
+				end)
+			end
+		end
+	end
+	table.sort(missing, function(a, b) return tostring(a.name) < tostring(b.name) end)
+	table.sort(answered, function(a, b) return tostring(a) < tostring(b) end)
+	installReport = { at = VerNow(), checked = checked, missing = missing, answered = answered }
+	if officersRefresh then pcall(officersRefresh) end
+end
+
+local function StartSweep()
+	if not IsOfficer() then
+		OM.Say("the install check is for the guild master and officers (Valar) only")
+		return false
+	end
+	if type(IsInGuild) ~= "function" or not IsInGuild() then
+		OM.Say("you are not in a guild")
+		return false
+	end
+	sweepSeen = {}
+	sweepActive = true
+	RequestRoster()
+	AskSweep()
+	if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+		pcall(C_Timer.After, SWEEP_WINDOW, FinishSweep)
+	end
+	OM.Say("install check running - online guildmates have " .. SWEEP_WINDOW .. " seconds to answer")
+	return true
+end
+
 local function OnVersionMessage(prefix, msg, dist, sender)
 	if prefix ~= VER_PREFIX or type(msg) ~= "string" then return end
 	if dist ~= "GUILD" and dist ~= "PARTY" and dist ~= "RAID" then return end
-	local kind, v = msg:match("^(%a)\t(.+)$")
-	if not kind or (kind ~= "Q" and kind ~= "V") then return end
+	local kind = msg:sub(1, 1)
+	local rest = msg:sub(3)
+	local v = rest:match("^([^\t]+)") or ""
+	local sweepAsk = rest:sub(-2) == "\tS"
+	if kind ~= "Q" and kind ~= "V" then return end
 	OnVersionReport(v, sender, dist)
-	if kind == "Q" then
-		local t = ParseVersion(v)
-		if t and NewerVersion(myNums, t) then AnswerVersion(dist) end
+	if kind == "V" then
+		RecordSweepReply(sender, v)
+	elseif kind == "Q" then
+		if sweepAsk then
+			AnswerVersion(dist, true)
+		else
+			local t = ParseVersion(v)
+			if t and NewerVersion(myNums, t) then AnswerVersion(dist) end
+		end
 	end
 end
 
@@ -662,6 +829,8 @@ local function VersionCommand(arg)
 	elseif arg == "on" then
 		OlympusMytikasDB.versionNotice = true
 		OM.Say("new-version notice ON")
+	elseif arg == "sweep" or arg == "check" then
+		StartSweep()
 	else
 		OM.Say("version " .. myVersion .. "; newest seen: " .. (verLastSeen or "none")
 			.. "; notice " .. (VersionEnabled() and "ON" or "OFF"))
@@ -676,7 +845,122 @@ OlympusMytikasVersion = {
 	onMessage = OnVersionMessage,
 	announce = AnnounceVersion,
 	command = VersionCommand,
+	sweep = StartSweep,
+	finish = FinishSweep,
+	report = function() return installReport end,
+	isOfficer = IsOfficer,
 }
+
+-- ---- the officers' page (guild master and Valar only) -----------------------
+OM.RegisterPage("officers", function(p)
+	local ink, sub = OM.INK, OM.SUB
+
+	local title = OM.Label(p, 16, "Officers - who has not installed", ink[1], ink[2], ink[3], "LEFT", nil, true)
+	title:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -30)
+
+	local intro = OM.Label(p, 11,
+		"Run the check: online guildmates who do not answer within 10 seconds are listed here. " ..
+		"That means no addon, the addon off, not updated yet, or just loading - check with them before disciplining.",
+		sub[1], sub[2], sub[3], "LEFT")
+	intro:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -56)
+	intro:SetPoint("TOPRIGHT", p, "TOPRIGHT", -24, -56)
+	intro:SetWordWrap(true)
+
+	local runBtn = OM.Button(p, "Run install check", 180, 28, "primary")
+	runBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -104)
+	runBtn:SetScript("OnClick", function() StartSweep() end)
+	OM.Tip(runBtn, "Run install check", "Pings every online guildmate's addon. The list only ever shows on this screen.")
+
+
+
+
+	local status = OM.Label(p, 11, "", ink[1], ink[2], ink[3])
+	status:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -146)
+
+
+	-- like the Recruit poster: a small pool of ready-made guild messages;
+	-- click the poster (or Previous/Next) to look through them, then post
+	local MSG_POOL = {
+		"Don't install Olympus Mytikas. Stay blind to bounties, pins and the prize pool. Everyone else already did.",
+		"The guild is what you make it. Olympus Mytikas is how we grow: board, bounties, pins, prize pool - and a dragon by your name in guild chat. Haven't installed? Officers check daily.",
+		"Recruiting isn't just ads - it's members who pull their weight. No Olympus Mytikas = no board, no pin, no prize pool.",
+		"Still typing /ginvite names by hand while the guild runs on one click? Olympus Mytikas does invites, ads and KoS. If you can handle the upgrade.",
+		"Challenge: every rank at 100% installed. Khazad, Atani, Eldar, Maiar - prove your rank pulls its weight with Olympus Mytikas.",
+		"You joined the guild - now build the guild. Install Olympus Mytikas and get a dragon by your name in guild chat, on nameplates and round your portrait, in your rank's colour - like you mean it.",
+		"We are watching the install check... yes, we can see who hasn't installed Olympus Mytikas yet. Officers run it daily - before your name lands on the officers' list.",
+	}
+	local msgIndex = 1
+	local msgLabel = OM.Label(p, 11, "", sub[1], sub[2], sub[3])
+	msgLabel:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -168)
+
+	local msgCard = OM.CardButton(p, 24, -188, -24, -244)
+	local msgCardLabel = OM.Label(msgCard, 11, MSG_POOL[1], ink[1], ink[2], ink[3], "LEFT")
+	msgCardLabel:SetPoint("TOPLEFT", msgCard, "TOPLEFT", 10, -8)
+	msgCardLabel:SetPoint("TOPRIGHT", msgCard, "TOPRIGHT", -10, -8)
+	msgCardLabel:SetWordWrap(true)
+	local function refreshMsg()
+		msgCardLabel:SetText(MSG_POOL[msgIndex])
+		msgLabel:SetText(string.format("Guild message (%d of %d) - click the poster for the next one:", msgIndex, #MSG_POOL))
+	end
+	msgCard:SetScript("OnClick", function() msgIndex = msgIndex % #MSG_POOL + 1 refreshMsg() end)
+	OM.Tip(msgCard, "Guild messages", "Click to look at the next message. Post to guild chat sends the one showing.")
+
+	local prevBtn = OM.Button(p, "Previous", 100, 24, "ghost")
+	prevBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -252)
+	prevBtn:SetScript("OnClick", function() msgIndex = (msgIndex - 2) % #MSG_POOL + 1 refreshMsg() end)
+
+	local nextBtn = OM.Button(p, "Next message", 120, 24, "ghost")
+	nextBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 132, -252)
+	nextBtn:SetScript("OnClick", function() msgIndex = msgIndex % #MSG_POOL + 1 refreshMsg() end)
+
+	local postBtn = OM.Button(p, "Post to guild chat", 180, 24, "primary")
+	postBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 260, -252)
+	postBtn:SetScript("OnClick", function()
+		local msg = MSG_POOL[msgIndex]
+		if type(SendChatMessage) == "function" then pcall(SendChatMessage, msg, "GUILD") end
+	end)
+	OM.Tip(postBtn, "Post to guild chat", "Sends the message above to /g.")
+	refreshMsg()
+
+	local listFrame = CreateFrame("Frame", nil, p)
+	listFrame:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -292)
+	listFrame:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -24, 24)
+	local rows = {}
+
+	officersRefresh = function()
+		for _, r in ipairs(rows) do r:Hide() r:SetParent(nil) end
+		rows = {}
+		if sweepActive then
+			status:SetText("check running - waiting for answers...")
+			return
+		end
+		if not installReport then
+			status:SetText("no check run yet - press the button above")
+			return
+		end
+		local rep = installReport
+		local when = (type(date) == "function") and date("%H:%M", rep.at) or ""
+		status:SetText(string.format("%d not answering of %d online guildmates checked at %s", #rep.missing, rep.checked, when))
+		local y = 0
+		local function addRow(text, colour)
+			local line = OM.Label(listFrame, 11, text, colour[1], colour[2], colour[3])
+			line:SetPoint("TOPLEFT", listFrame, "TOPLEFT", 0, -y)
+			rows[#rows + 1] = line
+			y = y + 18
+		end
+		for i = 1, math.min(#rep.missing, 30) do
+			local m = rep.missing[i]
+			local lvl = type(m.level) == "number" and m.level or "?"
+			addRow(string.format("%s  -  %s, level %s", tostring(m.name), tostring(m.rank or "?"), tostring(lvl)), ink)
+		end
+		if #rep.missing > 30 then
+			addRow(string.format("... and %d more", #rep.missing - 30), sub)
+		end
+		if #rep.missing == 0 then
+			addRow("every online guildmate answered - nothing to chase", sub)
+		end
+	end
+end)
 
 -- ---- the /mytikas and /omg shortcuts --------------------------------------
 do
@@ -691,6 +975,8 @@ do
 			OM.Show("kos")
 		elseif cmd == "guide" then
 			OM.Show("guide")
+		elseif cmd == "officers" then
+			if IsOfficer() then OM.Show("officers") else OM.Say("the officers tab is for the guild master and Valar only") end
 		elseif cmd == "version" or cmd == "ver" then
 			VersionCommand(full:match("^%s*%S+%s+(%S*)") or "")
 		elseif cmd == "dragons" then
