@@ -63,6 +63,7 @@ COMMANDS
 /mytikas dragons on|off  rank dragons on/off
 /mytikas officers      who has / hasn't installed the addon
 /mytikas track on|off   share your live location with guildmates
+/mytikas dark on|off    dark mode (instant, no reload)
 
 NOTES
 -----

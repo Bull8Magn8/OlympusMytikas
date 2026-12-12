@@ -66,7 +66,7 @@ local function BuildShell()
 	if shell then return shell end
 	local okS, errS = pcall(function()
 		local f = OM.Window("OlympusMytikasFrame", 560, 920, "DIALOG")
-		OM.Header(f, "Olympus Mytikas", "GUILD OPERATIONS", OM.LOGO_ART, OM.WORDMARK_ART)
+		OM.Header(f, "Olympus Mytikas", "GUILD OPERATIONS", OM.LOGO_ART, OM.DARK and OM.WORDMARK_ART_DARK or OM.WORDMARK_ART)
 
 	-- the tab bar: text tabs + the textured KoS pill, exactly like the mockup
 	local bar = CreateFrame("Frame", nil, f)
@@ -131,6 +131,44 @@ local function BuildShell()
 	if not shell then return shell end
 	return shell
 end
+
+-- Live theme switch: repaint the window/header from the (already flipped)
+-- theme tables and rebuild every page frame, so dark mode applies
+-- instantly with no /reload. Registered for OM.ToggleDarkMode to call.
+local function RebuildForTheme()
+	if not shell then return end
+	if shell.koFill then
+		pcall(shell.koFill.SetColorTexture, shell.koFill, OM.PAPER[1], OM.PAPER[2], OM.PAPER[3])
+	end
+	if shell.koPage then
+		pcall(shell.koPage.SetTexture, shell.koPage,
+			OM.DARK and OM.PAPER_ART_DARK or OM.PAPER_ART)
+	end
+	if shell.omTitle then
+		pcall(shell.omTitle.SetTextColor, shell.omTitle, OM.INK[1], OM.INK[2], OM.INK[3])
+	end
+	if shell.omSubtitle then
+		pcall(shell.omSubtitle.SetTextColor, shell.omSubtitle, OM.SUB[1], OM.SUB[2], OM.SUB[3])
+	end
+	if shell.omLogo then
+		pcall(shell.omLogo.SetTexture, shell.omLogo,
+			OM.DARK and OM.WORDMARK_ART_DARK or OM.WORDMARK_ART)
+	end
+	if shell.CloseButton and shell.CloseButton.Paint then
+		pcall(shell.CloseButton.Paint, false)
+	end
+	for _, b in pairs(tabButtons) do
+		if b.Paint then pcall(b.Paint, false) end
+		if b.tabLine then
+			pcall(b.tabLine.SetColorTexture, b.tabLine, OM.INK[1], OM.INK[2], OM.INK[3])
+		end
+	end
+	for _, p in pairs(pages) do
+		if p.frame then p.frame:Hide() p.frame:SetParent(nil) p.frame = nil end
+	end
+	OM.Show(active or (OlympusMytikasDB and OlympusMytikasDB.lastTab) or "guide")
+end
+OM.OnThemeChanged = RebuildForTheme
 
 -- ---------------------------------------------------------------- pages
 -- A page registers a builder; the builder fills the page frame once and the
@@ -228,6 +266,11 @@ OM.RegisterPage("guide", function(p)
 	local title = OM.Label(p, 16, "Start here - what every button does", ink[1], ink[2], ink[3], "LEFT", nil, true)
 	title:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -30)
 
+	local darkBtn = OM.Button(p, "Dark mode: " .. (OM.DARK and "ON" or "OFF"), 124, 20, "ghost")
+	darkBtn:SetPoint("TOPRIGHT", p, "TOPRIGHT", -24, -27)
+	darkBtn:SetScript("OnClick", function() OM.ToggleDarkMode() end)
+	OM.Tip(darkBtn, "Dark mode", "Dark window, cards and text. Applies instantly everywhere, no reload.")
+
 	-- live numbers + the money rules, so nobody has to ask
 	local dataCard = OM.Card(p, 24, -48, -24, -(48 + 62))
 	local dataLine = OM.Label(dataCard, 12, "", ink[1], ink[2], ink[3])
@@ -270,13 +313,13 @@ OM.RegisterPage("guide", function(p)
 
 	-- one numbered card per section; every line = one button, name first
 	local function Section(top, num, heading, lines)
-		local rh = 26 + #lines * 15 + 8
+		local rh = 26 + #lines * 14 + 8
 		local card = OM.Card(p, 24, -top, -24, -(top + rh))
 		local sq = card:CreateTexture(nil, "BACKGROUND", nil, 2)
-		sq:SetColorTexture(ink[1], ink[2], ink[3])
+		sq:SetColorTexture(OM.BADGE[1], OM.BADGE[2], OM.BADGE[3])
 		sq:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
 		sq:SetPoint("BOTTOMRIGHT", card, "TOPLEFT", 42, -(rh - 10))
-		local numL = OM.Label(card, 14, tostring(num), 0.98, 0.98, 0.99, "CENTER")
+		local numL = OM.Label(card, 14, tostring(num), 0.95, 0.96, 0.97, "CENTER")
 		numL:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
 		numL:SetPoint("BOTTOMRIGHT", card, "TOPLEFT", 42, -(rh - 10))
 		local h = OM.Label(card, 12, heading, ink[1], ink[2], ink[3], "LEFT", nil, true)
@@ -285,7 +328,7 @@ OM.RegisterPage("guide", function(p)
 		for i = 1, #lines do
 			local L = OM.Label(card, 10, lines[i], ink[1], ink[2], ink[3], "LEFT", nil, false)
 			L:SetPoint("TOPLEFT", card, "TOPLEFT", 54, -y)
-			y = y + 15
+			y = y + 14
 		end
 		return rh
 	end
@@ -298,7 +341,7 @@ OM.RegisterPage("guide", function(p)
 		"Raid ad ON/OFF - the serious raid ad has its own switch",
 		"Your own ad - type it, press Add ad; Del removes the one shown",
 		"Nothing posts by itself - only a click by you posts",
-	}) + 6
+	}) + 4
 	y = y + Section(y, 2, "THE BOARD - kill on sight", {
 		"Left-click a name - select him; his info shows underneath",
 		"Right-click a name - a 1g bounty goes LIVE at once",
@@ -306,14 +349,14 @@ OM.RegisterPage("guide", function(p)
 		"< and > - page through the names",
 		"LAST KNOWN LOCATION - where he was last seen; pins fade in 30 min",
 		"Ask layer invite - whispers the requester to invite you over",
-	}) + 6
+	}) + 4
 	y = y + Section(y, 3, "THE OTHER TABS", {
 		"Hunter Board - this month's prize pool and the top hunters",
 		"Ledger - who owes the bank; paid-up rows stay listed",
 		"Permanent KoS - standing kill orders; type a name, Add name",
 		"Post list to guild - posts the whole permanent list at once",
 		"Leadership - top-right button: who has and hasn't installed",
-	}) + 6
+	}) + 4
 	y = y + Section(y, 4, "THE BOTTOM BUTTONS - what they do", {
 		"Put up 1g - the selected enemy gets a live bounty",
 		"Announce - posts him to guild chat: level, layer, place",
@@ -322,7 +365,7 @@ OM.RegisterPage("guide", function(p)
 		"Post owed - shows the officers exactly who owes",
 		"Sync - pulls every guildmate's board into one list",
 		"Delete - gone for everyone; GM or Valar only, never undo",
-	}) + 6
+	}) + 4
 	y = y + Section(y, 5, "SMALL PRINT", {
 		"Commands: /kos opens the board · /om recruitment · /kos owed who owes",
 		"Minimap badge: left click opens · right click posts an ad · drag moves it",
@@ -330,6 +373,7 @@ OM.RegisterPage("guide", function(p)
 		"Rank dragons: gold Eru Iluvatar, silver Valar, bronze Maiar, red Eonwe",
 		"Chode wears none. Chat, nameplates, portraits - /mytikas dragons on|off",
 		"Live locations - /mytikas track on shares your pin (off by default)",
+		"Dark mode: button top-right on this page, or /mytikas dark on|off",
 		"Recruiters - guild-log invites credited on the Install check page, monthly",
 	})
 end)
@@ -1330,7 +1374,7 @@ OM.RegisterPage("officers", function(p)
 		back:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -24, bottomOff)
 		local fill = back:CreateTexture(nil, "BACKGROUND", nil, 0)
 		fill:SetAllPoints(back)
-		fill:SetColorTexture(1, 1, 1, 1)
+		fill:SetColorTexture(OM.CARD[1], OM.CARD[2], OM.CARD[3], 1)
 		OM.HairEdges(back, OM.HAIR, 2)
 		local sf = CreateFrame("ScrollFrame", nil, back)
 		sf:SetPoint("TOPLEFT", back, "TOPLEFT", 6, -6)
@@ -1441,6 +1485,12 @@ do
 			TrackCommand(full:match("^%s*%S+%s+(%S*)") or "")
 		elseif cmd == "version" or cmd == "ver" then
 			VersionCommand(full:match("^%s*%S+%s+(%S*)") or "")
+		elseif cmd == "dark" then
+			if type(OM.ToggleDarkMode) == "function" then
+				OM.ToggleDarkMode(full:match("^%s*%S+%s+(%S*)") or "")
+			else
+				OM.Say("dark mode is not loaded - restart the game")
+			end
 		elseif cmd == "dragons" then
 			if type(OM.RankDragons) == "table" and type(OM.RankDragons.Command) == "function" then
 				OM.RankDragons.Command(full:match("^%s*%S+%s+(.*)$") or "")
