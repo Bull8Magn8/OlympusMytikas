@@ -1261,7 +1261,8 @@ OM.RegisterPage("officers", function(p)
 		"Still typing /ginvite names by hand while the guild runs on one click? Olympus Mytikas does invites, ads and KoS. If you can handle the upgrade.",
 		"Challenge: every rank at 100% installed. Khazad, Atani, Eldar, Maiar - prove your rank pulls its weight with Olympus Mytikas.",
 		"You joined the guild - now build the guild. Install Olympus Mytikas and get a dragon by your name in guild chat, on nameplates and round your portrait, in your rank's colour - like you mean it.",
-		"We are watching the install check... yes, we can see who hasn't installed Olympus Mytikas yet. Officers run it daily - before your name lands on the officers' list.",
+		"The name's Mytikas. Olympus Mytikas. The install check is watching, agent. Install the addon — or be officially marked as the mole.",
+		"CLASSIFIED: Agents without Olympus Mytikas have been identified by the install check. This message will self-destruct in ten seconds. Report to your nearest officer.",
 	}
 	local msgIndex = 1
 	local msgLabel = OM.Label(p, 11, "", sub[1], sub[2], sub[3])
