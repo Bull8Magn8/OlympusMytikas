@@ -61,7 +61,8 @@ COMMANDS
 /kos owed      who owes what
 /kos chat      the quiet kill notices, replayed
 /mytikas dragons on|off  rank dragons on/off
-/mytikas officers      officers only: who has not installed the addon
+/mytikas officers      who has / hasn't installed the addon
+/mytikas track on|off   share your live location with guildmates
 
 NOTES
 -----
@@ -73,8 +74,13 @@ NOTES
 - Map pins retire after 30 minutes.
 - Right-click a player (or /om invite <name>): "Invite to <guild>" shows
   the /ginvite command ready to copy. This client takes no addon invite.
-- Officers (guild master and Valar): the Officers button at the top right
-  of the window lists online guildmates who did not answer the addon
-  check. Only officers ever see that list. /mytikas officers opens it.
+- Leadership (guild master and Valar only): the Leadership button at
+  the top right of the window lists who has and hasn't installed.
+  Only guild master and Valar ever see that tab.
+  /mytikas officers opens it. The same tab also credits who invited
+  new members, read from the guild log; counts reset each month.
+- Live locations: /mytikas track on shares your position with guildmates
+  who have the addon (pins on the world map and minimap, expires after
+  90 seconds). Off by default.
 
 - Olympus Mytikas 2.0.1

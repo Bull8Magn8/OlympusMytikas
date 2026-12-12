@@ -101,19 +101,19 @@ local function BuildShell()
 		"Off = no kill notices, no board sync, no badges or pins. Recruit keeps working.")
 	f.kosPill = pill
 
-	-- officers only (guild master and Valar): the install-check page
+	-- Leadership only (guild master and Valar): the install-check page
 	if IsOfficer() then
-		local ob = OM.Button(f, "Officers", 110, 24, "tab")
-		ob:SetPoint("TOPRIGHT", f, "TOPRIGHT", -24, -58)
-		ob.tabLine = ob:CreateTexture(nil, "OVERLAY", nil, 2)
-		ob.tabLine:SetColorTexture(OM.INK[1], OM.INK[2], OM.INK[3])
-		ob.tabLine:SetHeight(3)
-		ob.tabLine:SetPoint("BOTTOMLEFT", ob, "BOTTOMLEFT", 0, 1)
-		ob.tabLine:SetPoint("BOTTOMRIGHT", ob, "BOTTOMRIGHT", 0, 1)
-		ob.tabLine:Hide()
-		ob:SetScript("OnClick", function() OM.Show("officers") end)
-		OM.Tip(ob, "Officers", "Who is online but not answering the addon check. Only the guild master and Valar see this.")
-		tabButtons.officers = ob
+	local ob = OM.Button(f, "Leadership Only", 130, 24, "tab")
+	ob:SetPoint("TOPRIGHT", f, "TOPRIGHT", -24, -58)
+	ob.tabLine = ob:CreateTexture(nil, "OVERLAY", nil, 2)
+	ob.tabLine:SetColorTexture(OM.INK[1], OM.INK[2], OM.INK[3])
+	ob.tabLine:SetHeight(3)
+	ob.tabLine:SetPoint("BOTTOMLEFT", ob, "BOTTOMLEFT", 0, 1)
+	ob.tabLine:SetPoint("BOTTOMRIGHT", ob, "BOTTOMRIGHT", 0, 1)
+	ob.tabLine:Hide()
+	ob:SetScript("OnClick", function() OM.Show("officers") end)
+	OM.Tip(ob, "Leadership", "Who has and hasn't installed the addon. Guild master and Valar.")
+	tabButtons.officers = ob
 	end
 
 	-- the page container
@@ -229,9 +229,11 @@ OM.RegisterPage("guide", function(p)
 	title:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -30)
 
 	-- live numbers + the money rules, so nobody has to ask
-	local dataCard = OM.Card(p, 24, -48, -24, -(48 + 52))
+	local dataCard = OM.Card(p, 24, -48, -24, -(48 + 62))
 	local dataLine = OM.Label(dataCard, 12, "", ink[1], ink[2], ink[3])
 	dataLine:SetPoint("TOPLEFT", dataCard, "TOPLEFT", 16, -8)
+	dataLine:SetWidth(480)
+	dataLine:SetWordWrap(true)
 	local dataNote = OM.Label(dataCard, 9, "", sub[1], sub[2], sub[3])
 	dataNote:SetPoint("TOPLEFT", dataCard, "TOPLEFT", 16, -30)
 	dataNote:SetWidth(470)
@@ -257,7 +259,7 @@ OM.RegisterPage("guide", function(p)
 			end
 		end
 		dataLine:SetText(string.format(
-			"Your board right now: %d tracked killers - %d live bounties - %d permanent KoS",
+			"Your board right now: %d killers - %d live - %d permanent",
 			total, live, perm))
 		dataNote:SetText("A 1g bounty goes LIVE the moment you ask. On a kill the bank keeps 30%, the hunter's 70% joins the pool, and the top hunter wins it at month end.")
 	end
@@ -268,7 +270,7 @@ OM.RegisterPage("guide", function(p)
 
 	-- one numbered card per section; every line = one button, name first
 	local function Section(top, num, heading, lines)
-		local rh = 26 + #lines * 16 + 8
+		local rh = 26 + #lines * 15 + 8
 		local card = OM.Card(p, 24, -top, -24, -(top + rh))
 		local sq = card:CreateTexture(nil, "BACKGROUND", nil, 2)
 		sq:SetColorTexture(ink[1], ink[2], ink[3])
@@ -283,12 +285,12 @@ OM.RegisterPage("guide", function(p)
 		for i = 1, #lines do
 			local L = OM.Label(card, 10, lines[i], ink[1], ink[2], ink[3], "LEFT", nil, false)
 			L:SetPoint("TOPLEFT", card, "TOPLEFT", 54, -y)
-			y = y + 16
+			y = y + 15
 		end
 		return rh
 	end
 
-	local y = 108
+	local y = 114
 	y = y + Section(y, 1, "RECRUIT - the ads", {
 		"Today's ad - click the card to flip through the ads",
 		"Post this ad - sends it to /1 General and /2 Trade",
@@ -296,7 +298,7 @@ OM.RegisterPage("guide", function(p)
 		"Raid ad ON/OFF - the serious raid ad has its own switch",
 		"Your own ad - type it, press Add ad; Del removes the one shown",
 		"Nothing posts by itself - only a click by you posts",
-	}) + 8
+	}) + 6
 	y = y + Section(y, 2, "THE BOARD - kill on sight", {
 		"Left-click a name - select him; his info shows underneath",
 		"Right-click a name - a 1g bounty goes LIVE at once",
@@ -304,13 +306,14 @@ OM.RegisterPage("guide", function(p)
 		"< and > - page through the names",
 		"LAST KNOWN LOCATION - where he was last seen; pins fade in 30 min",
 		"Ask layer invite - whispers the requester to invite you over",
-	}) + 8
+	}) + 6
 	y = y + Section(y, 3, "THE OTHER TABS", {
 		"Hunter Board - this month's prize pool and the top hunters",
 		"Ledger - who owes the bank; paid-up rows stay listed",
 		"Permanent KoS - standing kill orders; type a name, Add name",
 		"Post list to guild - posts the whole permanent list at once",
-	}) + 8
+		"Leadership - top-right button: who has and hasn't installed",
+	}) + 6
 	y = y + Section(y, 4, "THE BOTTOM BUTTONS - what they do", {
 		"Put up 1g - the selected enemy gets a live bounty",
 		"Announce - posts him to guild chat: level, layer, place",
@@ -319,13 +322,15 @@ OM.RegisterPage("guide", function(p)
 		"Post owed - shows the officers exactly who owes",
 		"Sync - pulls every guildmate's board into one list",
 		"Delete - gone for everyone; GM or Valar only, never undo",
-	}) + 8
+	}) + 6
 	y = y + Section(y, 5, "SMALL PRINT", {
 		"Commands: /kos opens the board · /om recruitment · /kos owed who owes",
 		"Minimap badge: left click opens · right click posts an ad · drag moves it",
 		"The KoS ON pill top-right turns the whole kill-on-sight half off",
 		"Rank dragons: gold Eru Iluvatar, silver Valar, bronze Maiar, red Eonwe",
 		"Chode wears none. Chat, nameplates, portraits - /mytikas dragons on|off",
+		"Live locations - /mytikas track on shares your pin (off by default)",
+		"Recruiters - guild-log invites credited on the Install check page, monthly",
 	})
 end)
 
@@ -679,6 +684,7 @@ end
 -- officer's client. Nothing naming anybody is ever sent anywhere.
 local SWEEP_WINDOW = 10
 local sweepActive = false
+local sweepCooldownUntil = 0
 local sweepSeen = {}
 local installReport = nil -- { at, checked, missing = { { name, rank, level }, ... } }
 
@@ -760,13 +766,19 @@ end
 
 local function StartSweep()
 	if not IsOfficer() then
-		OM.Say("the install check is for the guild master and officers (Valar) only")
+		OM.Say("the Leadership tab is for the guild master and Valar only")
 		return false
 	end
 	if type(IsInGuild) ~= "function" or not IsInGuild() then
 		OM.Say("you are not in a guild")
 		return false
 	end
+	local now = VerNow()
+	if now < sweepCooldownUntil then
+		OM.Say("install check ready again in " .. math.ceil(sweepCooldownUntil - now) .. " seconds")
+		return false
+	end
+	sweepCooldownUntil = now + 60
 	sweepSeen = {}
 	sweepActive = true
 	RequestRoster()
@@ -778,6 +790,341 @@ local function StartSweep()
 	return true
 end
 
+-- ---- the recruit leaderboard --------------------------------------------------
+-- Who brought whom into the guild. The invite box remembers the last person
+-- invited; when that name appears in the roster, the inviter is credited
+-- (and the credit syncs to other officers over OMVER). Invites done outside
+-- the box can be credited by hand on the officers page.
+local function MonthKey()
+	local ok, t = pcall(date, "*t")
+	if ok and type(t) == "table" and t.year and t.month then
+		return string.format("%04d-%02d", t.year, t.month)
+	end
+	if ok and type(t) == "string" and t:match("^%d+-%d+$") then return t end
+	return "unknown"
+end
+
+local function RecruitDB()
+	OlympusMytikasDB = OlympusMytikasDB or {}
+	local r = OlympusMytikasDB.recruit
+	if type(r) ~= "table" then
+		r = { seen = {}, credits = {} }
+		OlympusMytikasDB.recruit = r
+	end
+	if type(r.seen) ~= "table" then r.seen = {} end
+	if type(r.credits) ~= "table" then r.credits = {} end
+	-- counts are per month: a new month starts the leaderboard from zero
+	local mk = MonthKey()
+	if r.monthKey ~= mk then
+		r.monthKey = mk
+		r.credits = {}
+		r.seen = {}
+	end
+	return r
+end
+
+local function RecordCredit(memberKey, recruiter)
+	if type(memberKey) ~= "string" or memberKey == "" then return false end
+	if type(recruiter) ~= "string" or recruiter == "" then return false end
+	local db = RecruitDB()
+	if db.credits[memberKey] then return false end
+	db.credits[memberKey] = recruiter
+	return true
+end
+
+local function CreditInvite(name, byName, broadcast)
+	local key = SweepKey(name)
+	if not key then return false end
+	local by = byName
+	if type(by) ~= "string" or by == "" then
+		local ok, myName = pcall(UnitName, "player")
+		by = (ok and myName) or "officer"
+	end
+	if RecordCredit(key, by) and broadcast then
+		SendVersion("I\t" .. key .. "\t" .. tostring(by), "GUILD")
+	end
+	if officersRefresh then pcall(officersRefresh) end
+	return true
+end
+
+local lastLogRead = -9999
+local recruitTicker = false
+local function ReadGuildLog()
+	if not IsOfficer() then return false end
+	if type(QueryGuildEventLog) ~= "function" or type(GetNumGuildEvents) ~= "function" or type(GetGuildEventInfo) ~= "function" then return false end
+	local now = VerNow()
+	if now - lastLogRead < 120 then return true end
+	lastLogRead = now
+	pcall(QueryGuildEventLog)
+	return true
+end
+
+local function OnGuildLogUpdate()
+	if type(GetNumGuildEvents) ~= "function" or type(GetGuildEventInfo) ~= "function" then return end
+	local ok, total = pcall(GetNumGuildEvents)
+	if not ok or type(total) ~= "number" or total <= 0 then return end
+	local hourNow = math.floor(VerNow() / 3600)
+	local events = {}
+	for i = 1, math.min(total, 10000) do
+		pcall(function()
+			local kind, p1, p2, _, y, mo, d, h = GetGuildEventInfo(i)
+			if type(kind) == "string" and type(p1) == "string" and p1 ~= "" then
+				local ago = ((tonumber(y) or 0) * 365 + (tonumber(mo) or 0) * 30 + (tonumber(d) or 0)) * 24 + (tonumber(h) or 0)
+				events[#events + 1] = { kind = kind, p1 = p1, p2 = p2, hour = hourNow - ago }
+			end
+		end)
+	end
+	if #events == 0 then return end
+	local way = 1
+	if events[#events].hour ~= events[1].hour and events[#events].hour < events[1].hour then way = -1 end
+	local ordered = {}
+	if way == 1 then
+		ordered = events
+	else
+		for i = #events, 1, -1 do ordered[#ordered + 1] = events[i] end
+	end
+	for _, e in ipairs(ordered) do
+		if e.kind == "invite" and type(e.p2) == "string" and type(e.p1) == "string" then
+			-- the log's invite line itself: p1 invited p2. Credited on the
+			-- invite (not the later join), deduped by member in
+			-- RecordCredit so re-reading the log never double-counts
+			CreditInvite(e.p2, e.p1:gsub("%-.*$", ""), true)
+		end
+	end
+	if officersRefresh then pcall(officersRefresh) end
+end
+
+-- ---- live locations (opt-in) --------------------------------------------------
+-- Anyone with the addon can share their position: while sharing is on, the
+-- client broadcasts it over OMVER every 15s when it has moved (or at least
+-- once a minute), and receivers plot pins on the world map and minimap.
+-- Pins expire after 90s. Sharing is OFF until /mytikas track on.
+local trackTicker = false
+local tracked = {}
+local lastSentPos, lastSentAt = nil, -9999
+-- OneForAll/OpenMap wire compatibility (protocol only, our own code):
+-- OFAGuildPos "P\tmap\tx*10000\ty*10000\tCLASS\tlevel\ttoken" / "X" gone,
+-- OpenMapLoc "L1\tmap\tx\ty\tCLASS\tlevel" / "L0" stopped. When OneForAll
+-- itself is loaded it draws those senders, so we only pin our own format.
+local OFA_PREFIX = "OFAGuildPos"
+local OPENMAP_PREFIX = "OpenMapLoc"
+local TRACK_TOKEN = string.format("%06x", math.random(0, 0xffffff))
+
+local function AddonLoaded(name)
+	if type(C_AddOns) == "table" and type(C_AddOns.IsAddOnLoaded) == "function" then
+		local ok, loaded = pcall(C_AddOns.IsAddOnLoaded, name)
+		if ok then return loaded == true end
+	end
+	if type(IsAddOnLoaded) == "function" then
+		local ok, loaded = pcall(IsAddOnLoaded, name)
+		if ok then return loaded == true end
+	end
+	return false
+end
+
+local function OneForAllLoaded() return AddonLoaded("OneForAll") end
+
+local function SendOFA(msg)
+	if type(C_ChatInfo) ~= "table" or type(C_ChatInfo.SendAddonMessage) ~= "function" then return end
+	pcall(C_ChatInfo.SendAddonMessage, OFA_PREFIX, msg, "GUILD")
+end
+
+local function TrackEnabled()
+	return type(OlympusMytikasDB) == "table" and OlympusMytikasDB.trackSharing == true
+end
+
+local function OwnPosition()
+	if type(UnitPosition) == "function" then
+		local ok, x, y, m = pcall(UnitPosition, "player")
+		if ok and type(x) == "number" and type(y) == "number" and type(m) == "number" then return x, y, m end
+	end
+	if type(C_Map) == "table" and type(C_Map.GetBestMapForUnit) == "function" and type(C_Map.GetPlayerMapPosition) == "function" then
+		local map = C_Map.GetBestMapForUnit("player")
+		local pos = map and C_Map.GetPlayerMapPosition(map, "player")
+		local px = pos and (pos.x or (pos.GetXY and select(1, pos:GetXY())))
+		local py = pos and (pos.y or (pos.GetXY and select(2, pos:GetXY())))
+		if type(px) == "number" and type(py) == "number" and type(map) == "number" then return px, py, map end
+	end
+	return nil
+end
+
+local function TrackTick()
+	if not TrackEnabled() then return end
+	if type(IsInInstance) == "function" and IsInInstance() then
+		-- indoors the position API gives instance coords: tell the
+		-- OneForAll side we are gone instead of pinning the wrong place
+		if lastSentPos and not OneForAllLoaded() then SendOFA("X") end
+		lastSentPos = nil
+		return
+	end
+	local x, y, mapID = OwnPosition()
+	if not x then return end
+	local now = VerNow()
+	local moved = not lastSentPos or lastSentPos.map ~= mapID
+		or math.abs(x - lastSentPos.x) > 0.02 or math.abs(y - lastSentPos.y) > 0.02
+	if moved or now - lastSentAt >= 60 then
+		SendVersion(string.format("P\t%d\t%.3f\t%.3f", mapID, x, y), "GUILD")
+		if not OneForAllLoaded() then
+			local cls, lvl = "", 0
+			if type(UnitClass) == "function" then
+				local ok, c = pcall(UnitClass, "player")
+				if ok and type(c) == "string" then cls = c end
+			end
+			if type(UnitLevel) == "function" then
+				local ok, l = pcall(UnitLevel, "player")
+				if ok and type(l) == "number" then lvl = l end
+			end
+			SendOFA(string.format("P\t%d\t%d\t%d\t%s\t%d\t%s", mapID,
+				math.floor(x * 10000 + 0.5), math.floor(y * 10000 + 0.5), cls, lvl, TRACK_TOKEN))
+		end
+		lastSentPos = { x = x, y = y, map = mapID }
+		lastSentAt = now
+	end
+end
+
+local function TrackCommand(arg)
+	arg = tostring(arg or ""):lower()
+	OlympusMytikasDB = OlympusMytikasDB or {}
+	if arg == "on" then
+		OlympusMytikasDB.trackSharing = true
+		lastSentPos, lastSentAt = nil, -9999
+		TrackTick()
+		OM.Say("live locations ON - guildmates with the addon can see you on the map")
+	elseif arg == "off" then
+		if TrackEnabled() and not OneForAllLoaded() then SendOFA("X") end
+		OlympusMytikasDB.trackSharing = false
+		OM.Say("live locations OFF")
+	else
+		local n = 0
+		local now = VerNow()
+		for _, t in pairs(tracked) do if now - (t.at or 0) < 90 then n = n + 1 end end
+		OM.Say("live locations " .. (TrackEnabled() and "ON" or "OFF") .. " - tracking " .. n .. " guildmate(s) nearby now; /mytikas track on|off")
+	end
+end
+
+local function RecordTracked(sender, mapID, x, y, src, cls, lvl)
+	local key = SweepKey(sender)
+	if not key then return end
+	if type(UnitName) == "function" then
+		local ok, myName = pcall(UnitName, "player")
+		if ok and SweepKey(myName) == key then return end
+	end
+	local t = tracked[key] or {}
+	t.name = tostring(sender):gsub("%-.*$", "")
+	t.map, t.x, t.y, t.at, t.src, t.cls, t.lvl = mapID, x, y, VerNow(), src, cls, lvl
+	tracked[key] = t
+end
+
+local function RecordPosition(sender, rest)
+	local mapS, xS, yS = rest:match("^([^\t]+)\t([^\t]+)\t([^\t]+)$")
+	local mapID, x, y = tonumber(mapS), tonumber(xS), tonumber(yS)
+	if not mapID or not x or not y then return end
+	RecordTracked(sender, mapID, x, y, "omver")
+end
+
+-- OneForAll MapGuild wire format (their prefix, our code): P = position
+-- (x/y are 0..10000), I = inside an instance, X = gone/stopped.
+local function OnOFAPosition(msg, sender)
+	if type(msg) ~= "string" then return end
+	local kind = msg:sub(1, 1)
+	local rest = msg:sub(3)
+	if kind == "X" then
+		local key = SweepKey(sender)
+		if key then tracked[key] = nil end
+		return
+	end
+	if kind == "P" then
+		local mapS, xS, yS, cls, lvlS, token = rest:match("^([^\t]+)\t([^\t]+)\t([^\t]+)\t([^\t]*)\t([^\t]+)\t([^\t]+)$")
+		if token == TRACK_TOKEN then return end
+		local mapID, x, y = tonumber(mapS), tonumber(xS), tonumber(yS)
+		if not mapID or not x or not y then return end
+		RecordTracked(sender, mapID, x / 10000, y / 10000, "ofa", cls, tonumber(lvlS))
+	elseif kind == "I" then
+		-- inside a dungeon/raid: drop any stale outdoor pin for them
+		local key = SweepKey(sender)
+		if key then tracked[key] = nil end
+	end
+end
+
+-- OpenMap wire format: L1 = sharing (map, x, y 0..1, class, level), L0 = stopped.
+local function OnOpenMapPosition(msg, sender)
+	if type(msg) ~= "string" then return end
+	if msg:sub(1, 2) == "L0" then
+		local key = SweepKey(sender)
+		if key then tracked[key] = nil end
+		return
+	end
+	local mapS, xS, yS, cls, lvlS = msg:sub(4):match("^([^\t]+)\t([^\t]+)\t([^\t]+)\t([^\t]*)\t([^\t]+)$")
+	local mapID, x, y = tonumber(mapS), tonumber(xS), tonumber(yS)
+	if not mapID or not x or not y then return end
+	RecordTracked(sender, mapID, x, y, "openmap", cls, tonumber(lvlS))
+end
+
+local TrackPins = { frames = {} }
+local function TrackPinsLib()
+	if type(LibStub) ~= "function" then return nil end
+	local ok, pins = pcall(LibStub, "HereBeDragons-Pins-2.0", true)
+	if not ok or type(pins) ~= "table" then return nil end
+	if type(pins.AddWorldMapIconMap) ~= "function" or type(pins.AddMinimapIconMap) ~= "function"
+		or type(pins.RemoveAllWorldMapIcons) ~= "function" or type(pins.RemoveAllMinimapIcons) ~= "function" then return nil end
+	return pins
+end
+
+local function MakeTrackPin()
+	local function one(size)
+		local f = CreateFrame("Frame", nil, UIParent)
+		f:SetSize(size, size)
+		if f.EnableMouse then pcall(f.EnableMouse, f, true) end
+		local icon = f:CreateTexture(nil, "OVERLAY")
+		icon:SetAllPoints(f)
+		icon:SetTexture("Interface\\AddOns\\OlympusMytikas\\Media\\bounty")
+		icon:SetVertexColor(0.35, 0.8, 1, 1)
+		f.icon = icon
+		f:SetScript("OnEnter", function(self)
+			local t = self.entry
+			if not t or type(GameTooltip) ~= "table" then return end
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:AddLine(t.name or "?", 1, 1, 1)
+			GameTooltip:AddLine("live location - shared by their addon", 0.85, 0.88, 0.92, true)
+			GameTooltip:Show()
+		end)
+		f:SetScript("OnLeave", function() if type(GameTooltip) == "table" then GameTooltip:Hide() end end)
+		return f
+	end
+	return { world = one(24), mini = one(18) }
+end
+
+local function RefreshTrackPins()
+	local pins = TrackPinsLib()
+	if not pins then return end
+	pcall(pins.RemoveAllWorldMapIcons, pins, TrackPins)
+	pcall(pins.RemoveAllMinimapIcons, pins, TrackPins)
+	for _, pair in ipairs(TrackPins.frames) do
+		pair.world:Hide() pair.mini:Hide()
+		pair.world.entry, pair.mini.entry = nil, nil
+	end
+	local now = VerNow()
+	local idx = 0
+	for key, t in pairs(tracked) do
+		local ttl = t.src == "ofa" and 180 or t.src == "openmap" and 150 or 90
+		local skipDraw = (t.src == "ofa" and OneForAllLoaded()) or (t.src == "openmap" and AddonLoaded("OpenMap"))
+		if now - (t.at or 0) >= ttl or not t.map or not t.x or not t.y or t.x < 0 or t.x > 1 or t.y < 0 or t.y > 1 then
+			tracked[key] = nil
+		elseif not skipDraw then
+			idx = idx + 1
+			local pair = TrackPins.frames[idx]
+			if not pair then
+				pair = MakeTrackPin()
+				TrackPins.frames[idx] = pair
+			end
+			pair.world.entry, pair.mini.entry = t, t
+			pair.world:Show() pair.mini:Show()
+			pcall(pins.AddWorldMapIconMap, pins, TrackPins, pair.world, t.map, t.x, t.y, true)
+			pcall(pins.AddMinimapIconMap, pins, TrackPins, pair.mini, t.map, t.x, t.y, false, true)
+		end
+	end
+end
+
 local function OnVersionMessage(prefix, msg, dist, sender)
 	if prefix ~= VER_PREFIX or type(msg) ~= "string" then return end
 	if dist ~= "GUILD" and dist ~= "PARTY" and dist ~= "RAID" then return end
@@ -785,7 +1132,19 @@ local function OnVersionMessage(prefix, msg, dist, sender)
 	local rest = msg:sub(3)
 	local v = rest:match("^([^\t]+)") or ""
 	local sweepAsk = rest:sub(-2) == "\tS"
-	if kind ~= "Q" and kind ~= "V" then return end
+	if kind ~= "Q" and kind ~= "V" and kind ~= "I" and kind ~= "P" then return end
+	if kind == "I" then
+		-- a recruit credit from another officer: v is the member key, the
+		-- rest after the tab is who invited them
+		local by = rest:match("\t(.+)$") or sender
+		RecordCredit(v, by)
+		if officersRefresh then pcall(officersRefresh) end
+		return
+	end
+	if kind == "P" then
+		RecordPosition(sender, rest)
+		return
+	end
 	OnVersionReport(v, sender, dist)
 	if kind == "V" then
 		RecordSweepReply(sender, v)
@@ -802,6 +1161,8 @@ end
 local function RegisterVersionPrefix()
 	if type(C_ChatInfo) == "table" and type(C_ChatInfo.RegisterAddonMessagePrefix) == "function" then
 		pcall(C_ChatInfo.RegisterAddonMessagePrefix, VER_PREFIX)
+		pcall(C_ChatInfo.RegisterAddonMessagePrefix, OFA_PREFIX)
+		pcall(C_ChatInfo.RegisterAddonMessagePrefix, OPENMAP_PREFIX)
 	end
 end
 
@@ -849,13 +1210,22 @@ OlympusMytikasVersion = {
 	finish = FinishSweep,
 	report = function() return installReport end,
 	isOfficer = IsOfficer,
+	creditInvite = CreditInvite,
+	trackTick = TrackTick,
+	trackCommand = TrackCommand,
+	tracked = function() return tracked end,
+	ofa = OnOFAPosition,
+	openmap = OnOpenMapPosition,
+	readLog = ReadGuildLog,
+	onLogUpdate = OnGuildLogUpdate,
+	credits = function() return RecruitDB().credits end,
 }
 
 -- ---- the officers' page (guild master and Valar only) -----------------------
 OM.RegisterPage("officers", function(p)
 	local ink, sub = OM.INK, OM.SUB
 
-	local title = OM.Label(p, 16, "Officers - who has not installed", ink[1], ink[2], ink[3], "LEFT", nil, true)
+	local title = OM.Label(p, 16, "Leadership - who has the addon", ink[1], ink[2], ink[3], "LEFT", nil, true)
 	title:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -30)
 
 	local intro = OM.Label(p, 11,
@@ -905,31 +1275,112 @@ OM.RegisterPage("officers", function(p)
 	msgCard:SetScript("OnClick", function() msgIndex = msgIndex % #MSG_POOL + 1 refreshMsg() end)
 	OM.Tip(msgCard, "Guild messages", "Click to look at the next message. Post to guild chat sends the one showing.")
 
-	local prevBtn = OM.Button(p, "Previous", 100, 24, "ghost")
+	local prevBtn = OM.Button(p, "Previous", 90, 24, "ghost")
 	prevBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -252)
 	prevBtn:SetScript("OnClick", function() msgIndex = (msgIndex - 2) % #MSG_POOL + 1 refreshMsg() end)
 
-	local nextBtn = OM.Button(p, "Next message", 120, 24, "ghost")
-	nextBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 132, -252)
+	local nextBtn = OM.Button(p, "Next message", 110, 24, "ghost")
+	nextBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 122, -252)
 	nextBtn:SetScript("OnClick", function() msgIndex = msgIndex % #MSG_POOL + 1 refreshMsg() end)
 
-	local postBtn = OM.Button(p, "Post to guild chat", 180, 24, "primary")
-	postBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 260, -252)
+	local postBtn = OM.Button(p, "Post to guild chat", 170, 24, "primary")
+	postBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 240, -252)
 	postBtn:SetScript("OnClick", function()
 		local msg = MSG_POOL[msgIndex]
 		if type(SendChatMessage) == "function" then pcall(SendChatMessage, msg, "GUILD") end
 	end)
 	OM.Tip(postBtn, "Post to guild chat", "Sends the message above to /g.")
+
+	local recPostBtn = OM.Button(p, "Post recruiters", 110, 24, "ghost")
+	recPostBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 418, -252)
+	recPostBtn:SetScript("OnClick", function()
+		local counts, board = {}, {}
+		for _, by in pairs(RecruitDB().credits) do counts[by] = (counts[by] or 0) + 1 end
+		for by, n in pairs(counts) do board[#board + 1] = { name = by, n = n } end
+		table.sort(board, function(a, b)
+			if a.n ~= b.n then return a.n > b.n end
+			return tostring(a.name) < tostring(b.name)
+		end)
+		if #board == 0 then return end
+		local msg, parts = "Top recruiters this month: ", {}
+		for i = 1, math.min(#board, 5) do
+			local s = string.format("%s (%d invited)", tostring(board[i].name), board[i].n)
+			if #msg + #s + 3 > 255 then break end
+			parts[#parts + 1] = s
+		end
+		msg = msg .. table.concat(parts, " · ")
+		if type(SendChatMessage) == "function" then pcall(SendChatMessage, msg, "GUILD") end
+	end)
+	OM.Tip(recPostBtn, "Post recruiters", "Posts the top recruiters this month to /g as one message.")
 	refreshMsg()
 
-	local listFrame = CreateFrame("Frame", nil, p)
-	listFrame:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -292)
-	listFrame:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -24, 24)
+	local missHeader = OM.Label(p, 11, "Install check (scroll for more):", sub[1], sub[2], sub[3])
+	missHeader:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -288)
+
+	local function MakeScrollBox(topY, bottomOff)
+		local back = CreateFrame("Frame", nil, p)
+		back:SetPoint("TOPLEFT", p, "TOPLEFT", 24, topY)
+		back:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -24, bottomOff)
+		local fill = back:CreateTexture(nil, "BACKGROUND", nil, 0)
+		fill:SetAllPoints(back)
+		fill:SetColorTexture(1, 1, 1, 1)
+		OM.HairEdges(back, OM.HAIR, 2)
+		local sf = CreateFrame("ScrollFrame", nil, back)
+		sf:SetPoint("TOPLEFT", back, "TOPLEFT", 6, -6)
+		sf:SetPoint("BOTTOMRIGHT", back, "BOTTOMRIGHT", -6, 6)
+		if sf.EnableMouse then pcall(sf.EnableMouse, sf, true) end
+		local child = CreateFrame("Frame", nil, sf)
+		if child.SetWidth then pcall(child.SetWidth, child, 480) end
+		if child.SetHeight then pcall(child.SetHeight, child, 100) end
+		if sf.SetScrollChild then pcall(sf.SetScrollChild, sf, child) end
+		sf:SetScript("OnMouseWheel", function(self, delta)
+			local hh = (child.GetHeight and child:GetHeight()) or 100
+			local fh = (self.GetHeight and self:GetHeight()) or 100
+			local maxScroll = math.max(0, hh - fh)
+			local cur = (self.GetVerticalScroll and self:GetVerticalScroll()) or 0
+			if self.SetVerticalScroll then pcall(self.SetVerticalScroll, self, math.max(0, math.min(maxScroll, cur - delta * 30))) end
+		end)
+		return sf, child
+	end
+
+	local missScroll, missChild = MakeScrollBox(-306, 206)
+	local recScroll, recChild = MakeScrollBox(-574, 104)
+	local listFrame = missChild
 	local rows = {}
+	local recRows = {}
+
 
 	officersRefresh = function()
+		pcall(ReadGuildLog)
 		for _, r in ipairs(rows) do r:Hide() r:SetParent(nil) end
 		rows = {}
+		for _, r in ipairs(recRows) do r:Hide() r:SetParent(nil) end
+		recRows = {}
+		local credits = RecruitDB().credits
+		local counts, board = {}, {}
+		for _, by in pairs(credits) do counts[by] = (counts[by] or 0) + 1 end
+		for by, n in pairs(counts) do board[#board + 1] = { name = by, n = n } end
+		table.sort(board, function(a, b)
+			if a.n ~= b.n then return a.n > b.n end
+			return tostring(a.name) < tostring(b.name)
+		end)
+		local recY = 0
+		local function addRecRow(text, colour)
+			local line = OM.Label(recChild, 11, text, colour[1], colour[2], colour[3])
+			line:SetPoint("TOPLEFT", recChild, "TOPLEFT", 0, -recY)
+			recRows[#recRows + 1] = line
+			recY = recY + 18
+		end
+		addRecRow("Top recruiters:", sub)
+		if #board == 0 then
+			addRecRow("none credited yet - run a check to read the guild log", sub)
+		else
+			for i = 1, math.min(#board, 10) do
+				addRecRow(string.format("%s - %d invited", tostring(board[i].name), board[i].n), ink)
+			end
+		end
+		if recChild and recChild.SetHeight then pcall(recChild.SetHeight, recChild, math.max(92, recY + 8)) end
+		if recScroll and recScroll.SetVerticalScroll then pcall(recScroll.SetVerticalScroll, recScroll, 0) end
 		if sweepActive then
 			status:SetText("check running - waiting for answers...")
 			return
@@ -948,17 +1399,19 @@ OM.RegisterPage("officers", function(p)
 			rows[#rows + 1] = line
 			y = y + 18
 		end
-		for i = 1, math.min(#rep.missing, 30) do
+		addRow("Installed:", sub)
+		for _, nm in ipairs(rep.answered or {}) do addRow(nm, ink) end
+		addRow("No addon installed:", sub)
+		for i = 1, #rep.missing do
 			local m = rep.missing[i]
 			local lvl = type(m.level) == "number" and m.level or "?"
 			addRow(string.format("%s  -  %s, level %s", tostring(m.name), tostring(m.rank or "?"), tostring(lvl)), ink)
 		end
-		if #rep.missing > 30 then
-			addRow(string.format("... and %d more", #rep.missing - 30), sub)
-		end
 		if #rep.missing == 0 then
 			addRow("every online guildmate answered - nothing to chase", sub)
 		end
+		if missChild and missChild.SetHeight then pcall(missChild.SetHeight, missChild, math.max(100, y + 8)) end
+		if missScroll and missScroll.SetVerticalScroll then pcall(missScroll.SetVerticalScroll, missScroll, 0) end
 	end
 end)
 
@@ -975,8 +1428,10 @@ do
 			OM.Show("kos")
 		elseif cmd == "guide" then
 			OM.Show("guide")
-		elseif cmd == "officers" then
-			if IsOfficer() then OM.Show("officers") else OM.Say("the officers tab is for the guild master and Valar only") end
+		elseif cmd == "officers" or cmd == "installcheck" then
+			if IsOfficer() then OM.Show("officers") else OM.Say("the Leadership tab is for the guild master and Valar only") end
+		elseif cmd == "track" then
+			TrackCommand(full:match("^%s*%S+%s+(%S*)") or "")
 		elseif cmd == "version" or cmd == "ver" then
 			VersionCommand(full:match("^%s*%S+%s+(%S*)") or "")
 		elseif cmd == "dragons" then
@@ -1008,15 +1463,44 @@ parityFrame:RegisterEvent("ADDON_LOADED")
 parityFrame:RegisterEvent("PLAYER_LOGIN")
 parityFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 parityFrame:RegisterEvent("CHAT_MSG_ADDON")
+parityFrame:RegisterEvent("GUILD_EVENT_LOG_UPDATE")
+parityFrame:RegisterEvent("GUILD_ROSTER_UPDATE")
 parityFrame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
 	if event == "ADDON_LOADED" and a1 ~= "OlympusMytikas" then return end
 	if event == "CHAT_MSG_ADDON" then
-		pcall(OnVersionMessage, a1, a2, a3, a4)
+		if a1 == OFA_PREFIX then
+			pcall(OnOFAPosition, a2, a4)
+		elseif a1 == OPENMAP_PREFIX then
+			pcall(OnOpenMapPosition, a2, a4)
+		else
+			pcall(OnVersionMessage, a1, a2, a3, a4)
+		end
 		return
 	end
-	if event == "PLAYER_LOGIN" then pcall(StartVersionCheck) end
+	if event == "GUILD_EVENT_LOG_UPDATE" then
+		pcall(OnGuildLogUpdate)
+		return
+	end
+	if event == "GUILD_ROSTER_UPDATE" then
+		pcall(ReadGuildLog)
+		return
+	end
+	if event == "PLAYER_LOGIN" then
+		pcall(StartVersionCheck)
+		if not recruitTicker and type(C_Timer) == "table" and type(C_Timer.NewTicker) == "function" then
+			recruitTicker = true
+			-- the log only reaches back ~2 days: keep reading it while an
+			-- officer is online so no invite ages out uncredited
+			pcall(C_Timer.NewTicker, 300, function() pcall(ReadGuildLog) end)
+		end
+		if not trackTicker and type(C_Timer) == "table" and type(C_Timer.NewTicker) == "function" then
+			trackTicker = true
+			pcall(C_Timer.NewTicker, 15, function() pcall(TrackTick) pcall(RefreshTrackPins) end)
+		end
+	end
 	if event == "ADDON_LOADED" or event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then
 		WrapCommands()
 		RegisterVersionPrefix()
+		pcall(ReadGuildLog)
 	end
 end)

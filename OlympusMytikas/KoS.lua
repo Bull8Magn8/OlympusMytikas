@@ -5007,7 +5007,7 @@ OM.RegisterPage("kos", function(pf)
         if i == 4 then
             -- the STATE header sits at the card's right edge, above the
             -- right-anchored row states
-            h:SetPoint("TOPRIGHT", boardCard, "TOPRIGHT", -6, -8)
+            h:SetPoint("TOPRIGHT", boardCard, "TOPRIGHT", -28, -8)
             h:SetJustifyH("RIGHT")
         else
             h:SetPoint("TOPLEFT", boardCard, "TOPLEFT", hx[i], -8)
@@ -5046,6 +5046,7 @@ OM.RegisterPage("kos", function(pf)
         -- names can never touch the card border - the text grows inward
         row.state:SetPoint("RIGHT", row, "RIGHT", -6, 0)
         row.state:SetJustifyH("RIGHT")
+        row.state:SetWidth(170)
         ui.rows[i] = row
     end
 
@@ -5256,18 +5257,18 @@ OM.RegisterPage("kos", function(pf)
               local ok, why = Fund(ui.selected)
               if not ok and why then Say(tostring(why)) end
           end,
-          "Puts a live 1g bounty on the selected enemy at once. The gold is owed to the bank." },
+          "Puts a live 1g bounty on the selected enemy at once. The gold is owed to the bank.", 72 },
         { "Announce",     function()
               if not needSel("announce him") then return end
               Announce(ui.selected)
           end,
-          "Posts the bounty to guild chat: who he is, his level and layer, and the last known location." },
+          "Posts the bounty to guild chat: who he is, his level and layer, and the last known location.", 66 },
         { "Start refund", function()
               if not needSel("start the refund") then return end
               local ok, why = Refund(ui.selected.guid)
               if not ok and why then Say(tostring(why)) end
           end,
-          "After 7 days unclaimed, 1g goes back to the requester. A human hands it over." },
+          "After 7 days unclaimed, 1g goes back to the requester. A human hands it over.", 92 },
         { "Mark paid",    function()
               if not needSel("mark the debt paid") then return end
               local by = ui.selected.fundedBy or ""
@@ -5278,26 +5279,26 @@ OM.RegisterPage("kos", function(pf)
                   Say("no requester on this row - nobody owes anything.")
               end
           end,
-          "Clears the requester's debt: only after the 1g was handed to the bank. GM or Valar." },
+          "Clears the requester's debt: only after the 1g was handed to the bank. GM or Valar.", 74 },
         { "Post owed",    function() PostOwed(OfficerChannel()) end,
-          "Posts the debt list to the officers, so the people who owe see it." },
+          "Posts the debt list to the officers, so the people who owe see it.", 74 },
         { "Sync",         function() SendDigest(true) end,
-          "Asks every guildmate for their board, so the lists agree." },
+          "Asks every guildmate for their board, so the lists agree.", 52 },
         { "Delete",       function()
               if not needSel("delete him") then return end
               local ok, why = Remove(ui.selected.guid, true)
               if not ok and why then Say(tostring(why)) end
           end,
-          "Removes the selected name for everyone. Guild master or Valar only - a delete is final." },
+          "Removes the selected name for everyone. Guild master or Valar only - a delete is final.", 62 },
     }
-    local ax = 24
+    local ax, ay = 24, 34
     for i = 1, #actions do
         local a = actions[i]
-        local btn = OM.Button(pf, a[1], 72, 30, i == 1 and "primary" or "ghost")
-        btn:SetPoint("BOTTOMLEFT", pf, "BOTTOMLEFT", ax, 34)
+        local btn = OM.Button(pf, a[1], 118, 30, i == 1 and "primary" or "ghost")
+        btn:SetPoint("BOTTOMLEFT", pf, "BOTTOMLEFT", ax, ay)
         btn:SetScript("OnClick", a[2])
         OM.Tip(btn, a[1], a[3])
-        ax = ax + 73
+        if i == 4 then ax, ay = 24, 68 else ax = ax + 124 end
     end
     local owed = OM.Label(pf, 10, "", sub[1], sub[2], sub[3])
     owed:SetPoint("BOTTOMLEFT", pf, "BOTTOMLEFT", 24, 8)

@@ -1,16 +1,17 @@
 Olympus Mytikas 2.0.1 for WoW Forever 1.60.1
 
-New: rank dragons. Guildmates wear their rank's dragon round portraits, on
-nameplates and before their name in chat: gold Eru Iluvatar, silver Valar,
-bronze Maiar, red Eonwe. Chode wears none. /mytikas dragons on|off.
+New: rank dragons. Guildmates wear their rank's dragon round portraits, on nameplates and before their name in guild chat: gold Eru Iluvatar, silver Valar, bronze Maiar, red Eonwe. Chode wears none. /mytikas dragons on|off.
 
-New: the guild invite is back. Right-click a player, "Invite to <guild>",
-and the /ginvite command is shown ready to copy. /om invite <name> does
-the same.
+New: the guild invite is back. Right-click a player, "Invite to <guild>", and the /ginvite command is shown ready to copy. /om invite <name> does the same.
+
+New: install check (Leadership tab, guild master and Valar only). Run it to see which online guildmates have not answered - no addon, addon off, or not updated yet - plus ready-made guild messages to post, and a top recruiters list read from the guild log (counts reset each month).
+
+New: live locations. /mytikas track on shares your position with guildmates who have the addon - pins on the world map and minimap so nearby friends can be called for help. Off by default; pins expire after 90 seconds.
+
+Text and fixes. Sharper, roomier text throughout (larger small text, extra line spacing, readable hint grey), Selawik now loads properly instead of falling back to a system face, the board's STATE header lines up with its column and the bottom buttons sit in two neat rows. Rank name accents always match (Eonwe in any spelling), portrait tiers survive secret guild data by using the roster, and chat dragons work under ElvUI too.
 
 Install.
-1. Extract the zip into your AddOns folder - it replaces the old Olympus
-   Mytikas folder.
+1. Extract the zip into your AddOns folder - it replaces the old Olympus Mytikas folder.
 2. Restart the game fully (not /reload) so the new art and fonts load.
 3. Open it with /mytikas, the minimap button or your keybinds.
 
