@@ -66,7 +66,7 @@ local function BuildShell()
 	if shell then return shell end
 	local okS, errS = pcall(function()
 		local f = OM.Window("OlympusMytikasFrame", 560, 920, "DIALOG")
-		OM.Header(f, "Olympus Mytikas", "GUILD OPERATIONS", OM.LOGO_ART)
+		OM.Header(f, "Olympus Mytikas", "GUILD OPERATIONS", OM.LOGO_ART, OM.WORDMARK_ART)
 
 	-- the tab bar: text tabs + the textured KoS pill, exactly like the mockup
 	local bar = CreateFrame("Frame", nil, f)
@@ -355,19 +355,23 @@ local function BuildMinimap()
 	b:SetSize(31, 31)
 	b:SetFrameStrata("MEDIUM")
 	b:SetFrameLevel(8)
-	-- the emblem lives on a bigger transparent frame child so the gold ring
-	-- overhangs the button like every other minimap button's does. The art is
-	-- drawn by us end to end (gold ring + ink roundel + mountain) - no
-	-- tracking-border texture and no SetNormalTexture, which is where the
-	-- square face behind the mark came from.
-	local art = CreateFrame("Frame", nil, b)
-	art:SetSize(34, 34)
-	art:SetPoint("CENTER", b, "CENTER", 0, 0)
-	if b.GetFrameLevel then art:SetFrameLevel(b:GetFrameLevel() + 1) end
-	local artTex = art:CreateTexture(nil, "ARTWORK")
-	artTex:SetAllPoints(art)
-	artTex:SetTexture("Interface\\AddOns\\OlympusMytikas\\Media\\minimap-art")
-	b.artFrame = art
+	b:SetHighlightTexture(136477) -- "Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight", as LibDBIcon does
+	-- the standard LibDBIcon layout every other minimap button uses:
+	-- 31px button, minimap-background disc, mountain icon, tracking-border ring
+	local bgTex = b:CreateTexture(nil, "BACKGROUND")
+	bgTex:SetTexture(136467) -- "Interface\\Minimap\\UI-Minimap-Background", as LibDBIcon does
+	bgTex:SetSize(20, 20)
+	bgTex:SetPoint("TOPLEFT", 7, -5)
+	-- the icon is our mountain artwork (white, circular-clipped), sized to
+	-- the background disc so the border's black edge separates ring and art
+	local iconTex = b:CreateTexture(nil, "ARTWORK")
+	iconTex:SetTexture("Interface\\AddOns\\OlympusMytikas\\Media\\minimap-mountain")
+	iconTex:SetSize(20, 20)
+	iconTex:SetPoint("TOPLEFT", 7, -5)
+	local borderTex = b:CreateTexture(nil, "OVERLAY")
+	borderTex:SetTexture(136430) -- "Interface\\Minimap\\MiniMap-TrackingBorder", as LibDBIcon does
+	borderTex:SetSize(53, 53)
+	borderTex:SetPoint("TOPLEFT", 0, 0)
 	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	b:RegisterForDrag("LeftButton")
 	UpdateMapPosition(b)
@@ -1291,7 +1295,9 @@ OM.RegisterPage("officers", function(p)
 	end)
 	OM.Tip(postBtn, "Post to guild chat", "Sends the message above to /g.")
 
-	local recPostBtn = OM.Button(p, "Post recruiters", 110, 24, "ghost")
+	-- 118 wide so the row ends at x=536: flush with the poster card's and
+	-- the scroll boxes' right edge (24..536 on the 560-wide page)
+	local recPostBtn = OM.Button(p, "Post recruiters", 118, 24, "ghost")
 	recPostBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 418, -252)
 	recPostBtn:SetScript("OnClick", function()
 		local counts, board = {}, {}

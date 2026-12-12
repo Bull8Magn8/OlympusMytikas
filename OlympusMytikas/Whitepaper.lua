@@ -27,6 +27,7 @@ OM.SOFT  = { 0.50, 0.52, 0.55 }   -- hints (dark enough to read on paper)
 OM.LIVE  = { 0.05, 0.45, 0.12 }      -- the one colour accent (dark green)
 OM.PAPER_ART = "Interface\\AddOns\\OlympusMytikas\\Media\\paper-topo"
 OM.LOGO_ART  = "Interface\\AddOns\\OlympusMytikas\\Media\\olympus-logo"
+OM.WORDMARK_ART = "Interface\\AddOns\\OlympusMytikas\\Media\\olympus-wordmark"   -- wide lockup: wordmark over the mountains
 OM.PILL_ON   = "Interface\\AddOns\\OlympusMytikas\\Media\\pill-on"
 OM.PILL_OFF  = "Interface\\AddOns\\OlympusMytikas\\Media\\pill-off"
 OM.BODY_FONT = "Interface\\AddOns\\OlympusMytikas\\Media\\Fonts\\selawik.ttf"
@@ -310,27 +311,32 @@ end
 
 -- A standard header row inside a window: badge, ink title, grey subtitle and
 -- a flat close button. Returns the close button so ESC-style hiding works.
-function OM.Header(f, title, subtitle, emblemArt)
+function OM.Header(f, title, subtitle, emblemArt, wideArt)
 	local close = OM.Button(f, "X", 26, 22, "ghost")
 	close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -20, -24)
 	close:SetScript("OnClick", function() f:Hide() end)
 	OM.Tip(close, "Close", "Escape also closes the window.")
 	f.CloseButton = close
-	if emblemArt then
+	if wideArt then
+		-- the lockup logo: the wordmark over the faded mountains, with the
+		-- subtitle baked in - no separate badge or title labels
 		f.omLogo = f:CreateTexture(nil, "ARTWORK", nil, 2)
-		f.omLogo:SetSize(34, 34)
-		f.omLogo:SetPoint("CENTER", f, "TOPLEFT", 40, -42)
-		f.omLogo:SetTexture(emblemArt)
-	end
-	f.omTitle = OM.Label(f, 24, title, OM.INK[1], OM.INK[2], OM.INK[3], "LEFT", nil, true)
-	if emblemArt then
-		f.omTitle:SetPoint("TOPLEFT", f, "TOPLEFT", 70, -26)
+		f.omLogo:SetSize(312, 78)
+		f.omLogo:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -12)
+		f.omLogo:SetTexture(wideArt)
 	else
+		if emblemArt then
+			f.omLogo = f:CreateTexture(nil, "ARTWORK", nil, 2)
+			f.omLogo:SetSize(48, 48)
+			f.omLogo:SetPoint("CENTER", f, "TOPLEFT", 40, -42)
+			f.omLogo:SetTexture(emblemArt)
+		end
+		f.omTitle = OM.Label(f, 24, title, OM.INK[1], OM.INK[2], OM.INK[3], "LEFT", nil, true)
 		f.omTitle:SetPoint("TOPLEFT", f, "TOPLEFT", 70, -26)
-	end
-	if subtitle then
-		f.omSubtitle = OM.Label(f, 10, subtitle, OM.SUB[1], OM.SUB[2], OM.SUB[3])
-		f.omSubtitle:SetPoint("TOPLEFT", f, "TOPLEFT", 70, -58)
+		if subtitle then
+			f.omSubtitle = OM.Label(f, 10, subtitle, OM.SUB[1], OM.SUB[2], OM.SUB[3])
+			f.omSubtitle:SetPoint("TOPLEFT", f, "TOPLEFT", 70, -58)
+		end
 	end
 	return close
 end

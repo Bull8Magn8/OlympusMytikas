@@ -815,7 +815,7 @@ OM.RegisterPage("recruit", function(p)
 	OM.Tip(addBtn, "Add ad", "Saves the text you typed into the ad list. It does not post anything.")
 
 	local delBtn = OM.Button(p, "Del", 64, 34, "ghost")
-	delBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 138, -420)
+	delBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 142, -420)
 	delBtn:SetScript("OnClick", function()
 		local ok, why = DelAd(uiPage)
 		if not ok then
@@ -830,13 +830,13 @@ OM.RegisterPage("recruit", function(p)
 		"Click the ad card until the ad you want to remove is showing.")
 
 	-- the post buttons
-	local postBtn = OM.Button(p, "Post this ad", 220, 42, "primary")
+	local postBtn = OM.Button(p, "Post this ad", 248, 42, "primary")
 	postBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 24, -560)
 	postBtn:SetScript("OnClick", function() PostAll(uiPage) end)
 	OM.Tip(postBtn, "Post this ad", "Sends the ad shown above once to /1 General and /2 Trade. Nothing posts by itself.")
 
-	local randBtn = OM.Button(p, "Post a random ad", 220, 42, "ghost")
-	randBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 260, -560)
+	local randBtn = OM.Button(p, "Post a random ad", 248, 42, "ghost")
+	randBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 288, -560)   -- 248 + 16 gap: row spans 24..536 flush with the cards
 	randBtn:SetScript("OnClick", function() PostAll() end)
 	OM.Tip(randBtn, "Post a random ad", "Picks a different ad from the pool and posts it the same way.")
 

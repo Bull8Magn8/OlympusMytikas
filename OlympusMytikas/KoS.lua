@@ -5001,13 +5001,13 @@ OM.RegisterPage("kos", function(pf)
     local boardCard = OM.Card(pf, 24, -60, -24, -(60 + 300))
     views.board = boardCard
     local heads = { "ENEMY", "BOUNTY", "KILLS", "STATE" }
-    local hx = { 16, 210, 310, 390 }
+    local hx = { 16, 220, 320, 390 }   -- card-relative, matching the row labels (row x=10 + 6/210/310)
     for i = 1, 4 do
         local h = OM.Label(boardCard, 11, heads[i], sub[1], sub[2], sub[3])
         if i == 4 then
             -- the STATE header sits at the card's right edge, above the
             -- right-anchored row states
-            h:SetPoint("TOPRIGHT", boardCard, "TOPRIGHT", -28, -8)
+            h:SetPoint("TOPRIGHT", boardCard, "TOPRIGHT", -16, -8)
             h:SetJustifyH("RIGHT")
         else
             h:SetPoint("TOPLEFT", boardCard, "TOPLEFT", hx[i], -8)
@@ -5017,7 +5017,7 @@ OM.RegisterPage("kos", function(pf)
     ui.rows = {}
     for i = 1, ROWS do
         local row = CreateFrame("Button", nil, boardCard)
-        row:SetSize(480, 18)
+        row:SetSize(492, 18)
         row:SetPoint("TOPLEFT", boardCard, "TOPLEFT", 10, -(30 + (i - 1) * 20))
         row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         row:SetScript("OnClick", function(self, button)
@@ -5086,7 +5086,7 @@ OM.RegisterPage("kos", function(pf)
     ui.deaths = {}
     for i = 1, DEATH_ROWS do
         local row = CreateFrame("Button", nil, feedCard)
-        row:SetSize(480, 16)
+        row:SetSize(492, 16)
         row:SetPoint("TOPLEFT", feedCard, "TOPLEFT", 10, -(26 + (i - 1) * 18))
         row:RegisterForClicks("LeftButtonUp")
         row:SetScript("OnClick", function()
@@ -5113,7 +5113,7 @@ OM.RegisterPage("kos", function(pf)
     ui.detail:SetWidth(330)
     ui.detail:SetWordWrap(true)
     local swapBtn = OM.Button(detailCard, "Ask layer invite", 130, 24, "ghost")
-    swapBtn:SetPoint("TOPRIGHT", detailCard, "TOPRIGHT", -12, -10)
+    swapBtn:SetPoint("TOPRIGHT", detailCard, "TOPRIGHT", -10, -10)
     swapBtn:SetScript("OnClick", function()
         if ui.selected and ns.SwapToLayer then ns.SwapToLayer(ui.selected) end
     end)
@@ -5126,7 +5126,7 @@ OM.RegisterPage("kos", function(pf)
     ui.ledgerRows = {}
     for i = 1, 14 do
         local row = CreateFrame("Frame", nil, ledgerCard)
-        row:SetSize(480, 16)
+        row:SetSize(492, 16)
         row:SetPoint("TOPLEFT", ledgerCard, "TOPLEFT", 10, -(24 + (i - 1) * 16))
         row.who = OM.Label(row, 11, "", ink[1], ink[2], ink[3])
         row.who:SetPoint("LEFT", row, "LEFT", 4, 0) row.who:SetWidth(120) row.who:SetJustifyH("LEFT")
@@ -5165,7 +5165,7 @@ OM.RegisterPage("kos", function(pf)
     ui.hunterRows = {}
     for i = 1, 10 do
         local row = CreateFrame("Frame", nil, hunterCard)
-        row:SetSize(480, 16)
+        row:SetSize(492, 16)
         row:SetPoint("TOPLEFT", hunterCard, "TOPLEFT", 10, -(30 + (i - 1) * 16))
         row.rank = OM.Label(row, 11, "", 1, 1, 1)
         row.rank:SetPoint("LEFT", row, "LEFT", 4, 0) row.rank:SetWidth(40) row.rank:SetJustifyH("LEFT")
@@ -5184,7 +5184,7 @@ OM.RegisterPage("kos", function(pf)
     ui.kosRows = {}
     for i = 1, 10 do
         local row = CreateFrame("Frame", nil, permCard)
-        row:SetSize(480, 16)
+        row:SetSize(492, 16)
         row:SetPoint("TOPLEFT", permCard, "TOPLEFT", 10, -(10 + (i - 1) * 16))
         row.name = OM.Label(row, 11, "", 1, 1, 1)
         row.name:SetPoint("LEFT", row, "LEFT", 4, 0)
@@ -5224,7 +5224,7 @@ OM.RegisterPage("kos", function(pf)
     local cx = 24
     for i = 1, #chipDefs do
         local key = chipDefs[i][1]
-        local c = OM.Button(pf, chipDefs[i][2], 110, 26, key == ui.tab and "chip-on" or "chip")
+        local c = OM.Button(pf, chipDefs[i][2], 122, 26, key == ui.tab and "chip-on" or "chip")
         c:SetPoint("TOPLEFT", pf, "TOPLEFT", cx, -22)
         c:SetScript("OnClick", function()
             ui.tab = key
@@ -5241,7 +5241,7 @@ OM.RegisterPage("kos", function(pf)
             or key == "ledger" and "Who owes what to the bank."
             or "The standing kill orders, added by hand.")
         ui.chips[key] = c
-        cx = cx + 118
+        cx = cx + 130   -- 4 chips x 122 + 3 gaps of 8: rows ends flush with the cards (24..536)
     end
 
     -- the action row, bottom of the page. Every button SAYS what it did or why
@@ -5294,11 +5294,11 @@ OM.RegisterPage("kos", function(pf)
     local ax, ay = 24, 34
     for i = 1, #actions do
         local a = actions[i]
-        local btn = OM.Button(pf, a[1], 118, 30, i == 1 and "primary" or "ghost")
+        local btn = OM.Button(pf, a[1], 122, 30, i == 1 and "primary" or "ghost")
         btn:SetPoint("BOTTOMLEFT", pf, "BOTTOMLEFT", ax, ay)
         btn:SetScript("OnClick", a[2])
         OM.Tip(btn, a[1], a[3])
-        if i == 4 then ax, ay = 24, 68 else ax = ax + 124 end
+        if i == 4 then ax, ay = 24, 68 else ax = ax + 130 end   -- 4 x 122 + 3x8 gaps = flush 24..536 like the cards
     end
     local owed = OM.Label(pf, 10, "", sub[1], sub[2], sub[3])
     owed:SetPoint("BOTTOMLEFT", pf, "BOTTOMLEFT", 24, 8)
